@@ -11,7 +11,7 @@
 | Batal 100% | lolos, Rp150.000 | API |
 | Batal 50% | lolos, Rp47.500 dari Rp95.000 | Infinix |
 | Isi dan ubah tujuan uang balik | lolos | browser dengan server tiruan, dan API. Belum di HP |
-| Dibiarkan habis waktunya | menunggu hasil | API |
+| Dibiarkan habis waktunya | lolos, jadi kedaluwarsa dan tidak bisa dibayar lagi | API |
 
 Belum dicoba: e-wallet, kartu, tutup halaman di tengah jalan di HP, uang yang masuk setelah waktunya habis (baru di tiruan).
 
