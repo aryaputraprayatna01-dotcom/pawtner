@@ -32,7 +32,7 @@ Akun Midtrans-nya dipakai bareng proyek lain ("coffe shop"): jangan Regenerate k
 
 ## Pindah ke Duitku (1 Januari 2027)
 
-Pemilik memilih Duitku. Kode Midtrans dihapus, ada di riwayat git sampai `76f5cc3`. Bagian Midtrans di rencana dan catatan di atas tidak berlaku lagi.
+Pemilik memilih Duitku. Kode Midtrans dihapus, ada di riwayat git sampai `43c87e7`. Bagian Midtrans di rencana dan catatan di atas tidak berlaku lagi.
 
 - Dokumen Duitku tidak menyebut refund, jadi semua refund langsung `manual`. Pelanggan mengisi tujuannya (`refund.tujuan`). Pemilik mentransfer, lalu menandai `selesai`: `select public.selesaikan_refund('ID_PESANAN', 'selesai');` di SQL Editor, sampai ada admin.
 - Duitku memblokir yang sering menanyakan status. `boleh_cek` membatasi sekali per 15 detik per tagihan, `sapu` sekali per 15 menit. Aplikasi memantau database, bukan Duitku.
