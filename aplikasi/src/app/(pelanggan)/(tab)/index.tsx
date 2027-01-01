@@ -10,7 +10,7 @@ import { jadwalNanti, jamPesanan, judulPesanan, pilihSorotan, sedangNginep, useP
 import { HitungMundur } from '@/fitur/pesanan/HitungMundur'
 import { Kalung } from '@/fitur/pesanan/Kalung'
 import { rupiah } from '@/lib/format'
-import { hariIni, namaHari, selisihHari, tambahHari, tulisKapan } from '@/lib/tanggal'
+import { namaHari, selisihHari, tambahHari, tulisKapan, useHari } from '@/lib/tanggal'
 import { huruf, warna } from '@/tema'
 import { Halaman } from '@/ui/Halaman'
 import { Keadaan } from '@/ui/Keadaan'
@@ -25,7 +25,7 @@ export default function Beranda() {
   const pesanan = usePesananSaya()
   const anabul = useAnabul()
   const harga = useHargaMulai().data
-  const hari = hariIni()
+  const hari = useHari()
   const sorotan = pesanan.data ? pilihSorotan(pesanan.data, hari) : null
   // Yang belum dibayar didahulukan: waktunya cuma 15 menit.
   const nanti = pesanan.data && [...pesanan.data.filter((p) => p.status_tampil === 'menunggu_bayar'), ...jadwalNanti(pesanan.data, hari)].find((p) => p !== sorotan)

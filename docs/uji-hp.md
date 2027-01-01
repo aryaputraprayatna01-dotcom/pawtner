@@ -1,0 +1,23 @@
+# Uji di HP asli
+
+Isi kolom hasil apa adanya. Yang gagal ditulis, jangan dihapus.
+
+Cara buka: di `aplikasi/` jalankan `npx expo start`, lalu pindai QR-nya dari aplikasi Expo Go. HP dan laptop harus di Wi-Fi yang sama. Ini baru bisa setelah `aplikasi/.env` diisi, karena tiruan Supabase di laptop hanya bisa dibuka dari laptop itu.
+
+| # | Yang dicoba | Harusnya | Android | iPhone |
+|---|---|---|---|---|
+| 1 | Daftar akun baru | Langsung masuk ke beranda | belum | belum |
+| 2 | Tambah anabul dengan foto dari galeri | Fotonya tampil di kartu dan di lingkaran | belum | belum |
+| 3 | Balik kartu | Berputar halus, tulisan belakang tidak terbalik | belum | belum |
+| 4 | Catat vaksin dengan foto buku | Tanggal berlaku terisi sendiri | belum | belum |
+| 5 | Keyboard di form panjang | Isian yang diketik tidak ketutup keyboard | belum | belum |
+| 6 | Pesan nginep, lalu pencet Booking cepat-cepat | Satu pesanan saja | belum | belum |
+| 7 | Biarkan 15 menit, buka lagi | Tertulis "Waktunya habis", kamar bisa dipesan lagi | belum | belum |
+| 8 | Mode pesawat, pencet Booking | "Internetnya putus. Cek koneksi, terus coba lagi." | belum | belum |
+| 9 | Ukuran huruf HP paling besar | Semua tombol masih terbaca dan bisa dipencet | belum | belum |
+| 10 | Mode kurangi gerakan | Kalung dan kartu tidak berayun | belum | belum |
+| 11 | TalkBack atau VoiceOver di kalender | Membaca "19 Januari, masuk" | belum | belum |
+| 12 | Tombol dan geser kembali | Kembali ke layar sebelumnya, tidak keluar aplikasi | belum | belum |
+| 13 | Jam HP diubah ke zona New York | Tanggal tetap ikut WIB | belum | belum |
+| 14 | Lupa kata sandi | Kode 6 angka masuk ke email, sandi baru jalan | belum | belum |
+| 15 | Hapus akun | Keluar, dan email yang sama bisa daftar lagi | belum | belum |

@@ -10,7 +10,7 @@ import { BelumAdaAnabul, PilihAnabul } from '@/fitur/pesan/PilihAnabul'
 import { adaPenuh, KOSONG } from '@/fitur/pesan/rentang'
 import { rupiah } from '@/lib/format'
 import { pesanGalat } from '@/lib/galat'
-import { hariIni, selisihHari, tambahHari, tulisRentang } from '@/lib/tanggal'
+import { selisihHari, tambahHari, tulisRentang, useHari } from '@/lib/tanggal'
 import { huruf, warna } from '@/tema'
 import { Halaman } from '@/ui/Halaman'
 import { Check, TriangleAlert } from '@/ui/ikon'
@@ -38,7 +38,7 @@ export default function Nginep() {
 }
 
 function Pesan({ anabul: a, onGanti }: { anabul: Anabul; onGanti(id: string): void }) {
-  const hari = hariIni(), batas = tambahHari(hari, PALING_JAUH)
+  const hari = useHari(), batas = tambahHari(hari, PALING_JAUH)
   const daftarKamar = useKamar(a.jenis)
   const [idKamar, setIdKamar] = useState<string>()
   const kamar = daftarKamar.data?.find((k) => k.id === idKamar) ?? daftarKamar.data?.[0]

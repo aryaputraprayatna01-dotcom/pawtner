@@ -42,7 +42,7 @@ export const useSlot = (lokasiId: string | undefined, tgl: string) => useQuery({
   queryFn: async () => {
     const { data, error } = await supabase.rpc('ketersediaan_slot', { p_lokasi: lokasiId, p_dari: tgl, p_sampai: tgl })
     if (error) throw error
-    return data as { slot_id: string; mulai: string; sisa: number }[]
+    return (data as { slot_id: string; mulai: string; sisa: number }[]).filter((s) => Date.parse(s.mulai) > Date.now())
   },
 })
 

@@ -1,9 +1,14 @@
+import { useSyncExternalStore } from 'react'
+
 // Tanggal disimpan sebagai 'YYYY-MM-DD' menurut WIB. Jakarta selalu UTC+7, jadi cukup digeser.
 const WIB = 7 * 3_600_000
 const HARI = 86_400_000
 const BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember']
 
 export const hariIni = (sekarang = new Date()) => new Date(sekarang.getTime() + WIB).toISOString().slice(0, 10)
+/** hariIni() buat layar: ikut berganti lewat tengah malam, walau layarnya dibiarkan terbuka. */
+export const useHari = () => useSyncExternalStore(tiapSetengahMenit, () => hariIni())
+const tiapSetengahMenit = (ubah: () => void) => { const jam = setInterval(ubah, 30_000); return () => clearInterval(jam) }
 export const tambahHari = (tgl: string, n: number) => new Date(Date.parse(tgl) + n * HARI).toISOString().slice(0, 10)
 export const selisihHari = (dari: string, sampai: string) => (Date.parse(sampai) - Date.parse(dari)) / HARI
 export const namaBulan = (tgl: string) => BULAN[Number(tgl.slice(5, 7)) - 1]

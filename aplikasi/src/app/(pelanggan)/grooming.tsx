@@ -8,7 +8,7 @@ import { useBuatPesanan, usePaket, useSlot } from '@/fitur/pesan/data'
 import { BelumAdaAnabul, PilihAnabul } from '@/fitur/pesan/PilihAnabul'
 import { rupiah } from '@/lib/format'
 import { pesanGalat } from '@/lib/galat'
-import { hariIni, namaHari, tambahHari, tulisJam, tulisTanggal } from '@/lib/tanggal'
+import { namaHari, tambahHari, tulisJam, tulisTanggal, useHari } from '@/lib/tanggal'
 import { huruf, warna } from '@/tema'
 import { Halaman } from '@/ui/Halaman'
 import { Galat, Isian } from '@/ui/Isian'
@@ -31,7 +31,7 @@ export default function Grooming() {
 }
 
 function Pesan({ anabul: a, onGanti }: { anabul: Anabul; onGanti(id: string): void }) {
-  const awal = hariIni()
+  const awal = useHari()
   const [tgl, setTgl] = useState(awal)
   const [idPaket, setIdPaket] = useState<string>()
   const [idSlot, setIdSlot] = useState<string>()
@@ -40,7 +40,7 @@ function Pesan({ anabul: a, onGanti }: { anabul: Anabul; onGanti(id: string): vo
   const daftarSlot = useSlot(daftarPaket.data?.[0]?.lokasi_id, tgl)
   const buat = useBuatPesanan()
   const paket = daftarPaket.data?.find((p) => p.id === idPaket)
-  const jam = daftarSlot.data?.filter((s) => Date.parse(s.mulai) > Date.now())
+  const jam = daftarSlot.data
   const slot = jam?.find((s) => s.slot_id === idSlot && s.sisa > 0) // keduluan orang: pilihannya lepas sendiri
   const ket = !paket ? 'Mau perawatan yang mana?' : !slot ? 'Jamnya belum dipilih' : `${tulisTanggal(tgl)}, jam ${tulisJam(slot.mulai)}`
 

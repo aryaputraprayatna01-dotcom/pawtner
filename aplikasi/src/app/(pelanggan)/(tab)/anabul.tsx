@@ -6,7 +6,7 @@ import { useUrlFoto } from '@/fitur/anabul/foto'
 import { KartuAnabul } from '@/fitur/anabul/KartuAnabul'
 import { NAMA_VAKSIN, ringkasVaksin, tulisUmur } from '@/fitur/anabul/vaksin'
 import { pesanGalat } from '@/lib/galat'
-import { bulanPendek, hariIni } from '@/lib/tanggal'
+import { bulanPendek, useHari } from '@/lib/tanggal'
 import { huruf, warna } from '@/tema'
 import { Halaman } from '@/ui/Halaman'
 import { Plus, RotateCw } from '@/ui/ikon'
@@ -66,7 +66,7 @@ function Rincian({ anabul: a }: { anabul: Hewan }) {
   const [tanya, setTanya] = useState(false)
   const vaksin = useVaksin(a.id)
   const arsipkan = useArsipkanAnabul()
-  const hari = hariIni()
+  const hari = useHari()
   return (
     <>
       <KartuAnabul anabul={a} balik={balik} />

@@ -1,6 +1,7 @@
+import { act, renderHook } from '@testing-library/react-native'
 import { rupiah } from './format'
 import { pesanGalat } from './galat'
-import { hariIni, malamKe, selisihHari, tambahHari, tulisJam, tulisTanggal } from './tanggal'
+import { hariIni, malamKe, selisihHari, tambahHari, tulisJam, tulisTanggal, useHari } from './tanggal'
 
 test('rupiah', () => expect(rupiah(380000)).toBe('Rp380.000'))
 
@@ -36,4 +37,12 @@ test('galat asing tidak bocor', () => {
   expect(pesanGalat({ message: 'column "x" does not exist' })).toBe(umum)
   expect(pesanGalat({ message: 'toString' })).toBe(umum)
   expect(pesanGalat(null)).toBe(umum)
+})
+test('lewat tengah malam WIB, hari di layar ikut berganti tanpa dibuka ulang', async () => {
+  jest.useFakeTimers({ now: new Date('2027-01-09T16:59:50Z') }) // 23.59.50 WIB
+  const { result } = await renderHook(() => useHari())
+  expect(result.current).toBe('2027-01-09')
+  await act(async () => { jest.advanceTimersByTime(60_000) })
+  expect(result.current).toBe('2027-01-10')
+  jest.useRealTimers()
 })
