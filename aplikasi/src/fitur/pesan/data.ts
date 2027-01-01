@@ -26,6 +26,26 @@ export const useKetersediaanKamar = (tipeId: string | undefined, dari: string, s
   },
 })
 
+export type Paket = { id: string; lokasi_id: string; nama: string; isi: string; harga: number }
+/** Paket yang cocok dengan jenis, berat, dan bulunya. Yang menyaring database. */
+export const usePaket = (hewanId: string | undefined) => useQuery({
+  queryKey: ['hewan', hewanId, 'paket'], enabled: hewanId !== undefined,
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc('daftar_paket', { p_hewan: hewanId })
+    if (error) throw error
+    return data as Paket[]
+  },
+})
+
+export const useSlot = (lokasiId: string | undefined, tgl: string) => useQuery({
+  queryKey: ['ketersediaan', 'slot', lokasiId, tgl], enabled: lokasiId !== undefined,
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc('ketersediaan_slot', { p_lokasi: lokasiId, p_dari: tgl, p_sampai: tgl })
+    if (error) throw error
+    return data as { slot_id: string; mulai: string; sisa: number }[]
+  },
+})
+
 export function useBuatPesanan() {
   const kueri = useQueryClient()
   return useMutation({

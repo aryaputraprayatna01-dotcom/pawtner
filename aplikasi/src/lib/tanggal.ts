@@ -8,6 +8,7 @@ export const tambahHari = (tgl: string, n: number) => new Date(Date.parse(tgl) +
 export const selisihHari = (dari: string, sampai: string) => (Date.parse(sampai) - Date.parse(dari)) / HARI
 export const namaBulan = (tgl: string) => BULAN[Number(tgl.slice(5, 7)) - 1]
 export const tulisTanggal = (tgl: string) => `${Number(tgl.slice(8, 10))} ${namaBulan(tgl)}`
+export const namaHari = (tgl: string) => ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][new Date(tgl).getUTCDay()]
 export const tulisJam = (iso: string) => new Date(Date.parse(iso) + WIB).toISOString().slice(11, 16).replace(':', '.')
 
 /** Malam ke berapa dari berapa, atau null kalau hari itu tidak sedang nginep. */
