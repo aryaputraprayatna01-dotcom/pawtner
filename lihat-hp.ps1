@@ -4,6 +4,14 @@ $alamat = 'http://localhost:8081/hp.html'
 
 function Test-Server { try { (Invoke-WebRequest $alamat -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200 } catch { $false } }
 if (-not (Test-Server)) {
+    # Belum ada proyek Supabase: pakai tiruannya di laptop ini. Akun contohnya ada di db-uji\contoh.json.
+    if (-not (Test-Path (Join-Path $proyek 'aplikasi\.env'))) {
+        $env:EXPO_PUBLIC_SUPABASE_URL = 'http://localhost:54321'
+        $env:EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'uji-lokal'
+        if (-not (Get-NetTCPConnection -LocalPort 54321 -State Listen -ErrorAction SilentlyContinue)) {
+            Start-Process cmd.exe -ArgumentList '/c node server.ts' -WorkingDirectory (Join-Path $proyek 'db-uji') -WindowStyle Minimized
+        }
+    }
     Start-Process cmd.exe -ArgumentList '/c npx expo start --port 8081' -WorkingDirectory (Join-Path $proyek 'aplikasi') -WindowStyle Minimized
     for ($i = 0; $i -lt 120 -and -not (Test-Server); $i++) { Start-Sleep -Milliseconds 500 }
     if (-not (Test-Server)) { Write-Error 'Server tidak nyala. Jalankan "npm install" dulu di folder aplikasi.'; exit 1 }

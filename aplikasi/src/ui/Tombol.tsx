@@ -3,13 +3,13 @@ import { warna } from '@/tema'
 import { Teks } from './Teks'
 
 type Props = {
-  label: string; onPress(): void; jenis?: 'merah' | 'tinta' | 'garis'
+  label: string; onPress(): void; jenis?: 'merah' | 'tinta' | 'garis' | 'teks'
   sibuk?: boolean; mati?: boolean; style?: StyleProp<ViewStyle>
 }
 
 export function Tombol({ label, onPress, jenis = 'merah', sibuk = false, mati = false, style }: Props) {
   const diam = mati || sibuk
-  const warnaTeks = mati ? '#556172' : jenis === 'garis' ? warna.tinta : warna.putih
+  const warnaTeks = mati ? '#556172' : jenis === 'garis' ? warna.tinta : jenis === 'teks' ? warna.merah : warna.putih
   return (
     <Pressable role="button" aria-label={label} aria-busy={sibuk} aria-disabled={diam} disabled={diam} onPress={onPress}
       style={({ pressed }) => [gaya.tombol, gaya[jenis], mati && gaya.mati, pressed && gaya.tekan, style]}>
@@ -24,6 +24,7 @@ const gaya = StyleSheet.create({
   merah: { backgroundColor: warna.merah },
   tinta: { backgroundColor: warna.tinta },
   garis: { borderWidth: 2, borderColor: warna.tinta },
+  teks: {},
   mati: { backgroundColor: '#d9e0e7', borderWidth: 0 },
   tekan: { opacity: 0.82 },
 })

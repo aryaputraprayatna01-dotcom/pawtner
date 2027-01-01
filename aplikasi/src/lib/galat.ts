@@ -14,6 +14,10 @@ const TEKS = new Map([
   ['invalid_credentials', 'Email atau kata sandinya salah.'],
   ['user_already_exists', 'Email ini udah terdaftar. Masuk aja, ya.'],
   ['weak_password', 'Kata sandinya minimal 8 huruf, ya.'],
+  ['same_password', 'Sandinya sama kayak yang lama. Pakai yang lain, ya.'],
+  ['otp_expired', 'Kodenya salah atau udah basi. Minta kode baru, ya.'],
+  ['email_address_invalid', 'Emailnya belum bener.'],
+  ['email_not_confirmed', 'Emailnya belum dikonfirmasi. Cek kotak masukmu, ya.'],
   ['over_request_rate_limit', 'Kebanyakan nyoba. Tunggu sebentar, ya.'],
   ['over_email_send_rate_limit', 'Kebanyakan nyoba. Tunggu sebentar, ya.'],
 ])

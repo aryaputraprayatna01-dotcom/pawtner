@@ -1,0 +1,82 @@
+import { screen, userEvent, waitFor } from '@testing-library/react-native'
+import { renderRouter } from 'expo-router/testing-library'
+import { aturSesi, bersihkan, jawab, SESI_NAYA, supabase, terpanggil } from '@/uji/tiruan'
+import { daftar, gantiSandi, hapusAkun, masuk, periksaDaftar, periksaTelepon } from './aksi'
+
+jest.mock('@/lib/supabase', () => jest.requireActual('@/uji/tiruan'))
+beforeEach(bersihkan)
+const tombol = (name: string) => screen.getByRole('button', { name })
+
+test('periksaDaftar', () => {
+  expect(periksaDaftar({ nama: ' ', email: 'naya@', sandi: '1234567' })).toEqual({ nama: 'Namanya diisi dulu, ya.', email: 'Emailnya belum bener.', sandi: 'Minimal 8 huruf, ya.' })
+  expect(periksaDaftar({ nama: 'Naya', email: ' naya@contoh.id ', sandi: '12345678' })).toEqual({})
+})
+test('periksaTelepon', () => {
+  expect(['081234567890', '+62 812-3456-7890', '62812345678'].map(periksaTelepon)).toEqual([true, true, true])
+  expect(['123', '021555', 'abc', '0812'].map(periksaTelepon)).toEqual([false, false, false, false])
+})
+test('email dirapikan sebelum dikirim, nama ikut terkirim', async () => {
+  supabase.auth.signUp.mockResolvedValue({ data: { session: {} }, error: null })
+  await daftar({ nama: ' Naya ', email: ' Naya@Contoh.id ', sandi: '12345678' })
+  expect(supabase.auth.signUp).toHaveBeenCalledWith({ email: 'naya@contoh.id', password: '12345678', options: { data: { nama: 'Naya' } } })
+})
+test('daftar yang masih menunggu konfirmasi email tidak dianggap masuk', async () => {
+  supabase.auth.signUp.mockResolvedValue({ data: { session: null }, error: null })
+  await expect(daftar({ nama: 'Naya', email: 'naya@contoh.id', sandi: '12345678' })).rejects.toMatchObject({ code: 'email_not_confirmed' })
+})
+test('masuk melempar galat dari server', async () => {
+  supabase.auth.signInWithPassword.mockResolvedValue({ data: {}, error: { code: 'invalid_credentials' } })
+  await expect(masuk('naya@contoh.id', 'salah')).rejects.toMatchObject({ code: 'invalid_credentials' })
+})
+test('ganti sandi yang gagal di langkah kedua bisa dicoba lagi tanpa kode baru', async () => {
+  supabase.auth.verifyOtp.mockImplementation(async () => { aturSesi(SESI_NAYA); return { data: {}, error: null } })
+  supabase.auth.updateUser.mockResolvedValueOnce({ data: {}, error: { code: 'same_password' } }).mockResolvedValueOnce({ data: {}, error: null })
+  const isi = { email: 'naya@contoh.id', kode: '123456', sandi: 'barubaru1' }
+  await expect(gantiSandi(isi)).rejects.toMatchObject({ code: 'same_password' })
+  await gantiSandi(isi)
+  expect(supabase.auth.verifyOtp).toHaveBeenCalledTimes(1)
+})
+
+test('hapusAkun berhenti kalau masih ada pesanan jalan', async () => {
+  aturSesi(SESI_NAYA); jawab('pesanan_saya', [{ status_tampil: 'selesai' }, { status_tampil: 'dikonfirmasi' }])
+  await expect(hapusAkun()).rejects.toMatchObject({ message: 'MASIH_ADA_PESANAN' })
+  expect(supabase.storage.from).not.toHaveBeenCalled()
+  expect(terpanggil('hapus_akun')).toEqual([])
+  expect(supabase.auth.signOut).not.toHaveBeenCalled()
+})
+test('hapusAkun menghapus foto di dua tempat, lalu akunnya, lalu keluar', async () => {
+  aturSesi(SESI_NAYA); jawab('pesanan_saya', [{ status_tampil: 'kedaluwarsa' }, { status_tampil: 'selesai' }])
+  await hapusAkun()
+  expect(supabase.storage.from.mock.calls).toEqual(expect.arrayContaining([['hewan'], ['vaksin']]))
+  expect(supabase.storage.from('hewan').remove).toHaveBeenCalledWith(['naya/oyen.jpg'])
+  expect(terpanggil('hapus_akun')).toHaveLength(1)
+  expect(supabase.auth.signOut).toHaveBeenCalled()
+})
+
+test('belum masuk diarahkan ke layar masuk, lalu salah sandi bisa dicoba lagi', async () => {
+  supabase.auth.signInWithPassword.mockResolvedValue({ data: {}, error: { code: 'invalid_credentials' } })
+  await renderRouter('./src/app', { initialUrl: '/akun' })
+  expect(await screen.findByText('Masuk dulu, yuk')).toBeOnTheScreen()
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+  await user.type(screen.getByLabelText('Email'), 'naya@contoh.id')
+  await user.type(screen.getByLabelText('Kata sandi'), 'salahsalah')
+  await user.press(tombol('Masuk'))
+  expect(await screen.findByText('Email atau kata sandinya salah.')).toBeOnTheScreen()
+  expect(tombol('Masuk')).toBeEnabled()
+})
+test('sudah masuk: layar akun bisa dibuka, dan keluar mengembalikan ke layar masuk', async () => {
+  aturSesi(SESI_NAYA); jawab('profil', { nama: 'Naya', telepon: null })
+  await renderRouter('./src/app', { initialUrl: '/akun' })
+  expect(await screen.findByText('Naya')).toBeOnTheScreen()
+  await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(tombol('Keluar'))
+  await waitFor(() => expect(screen.getByText('Masuk dulu, yuk')).toBeOnTheScreen())
+})
+test('hapus akun minta konfirmasi dulu', async () => {
+  aturSesi(SESI_NAYA); jawab('profil', { nama: 'Naya', telepon: null })
+  await renderRouter('./src/app', { initialUrl: '/akun' })
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+  await user.press(await screen.findByRole('button', { name: 'Hapus akun' }))
+  expect(terpanggil('hapus_akun')).toEqual([])
+  await user.press(await screen.findByRole('button', { name: 'Ya, hapus semuanya' }))
+  await waitFor(() => expect(terpanggil('hapus_akun')).toHaveLength(1))
+})

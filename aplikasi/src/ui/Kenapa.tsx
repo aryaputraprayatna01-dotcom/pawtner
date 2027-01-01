@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp } from 'lucide-react-native'
+import { ChevronDown, ChevronUp } from '@/ui/ikon'
 import { useState } from 'react'
 import { Linking, Pressable, StyleSheet } from 'react-native'
 import Animated, { FadeInUp } from 'react-native-reanimated'

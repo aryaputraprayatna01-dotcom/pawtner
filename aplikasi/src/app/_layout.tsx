@@ -4,20 +4,35 @@ import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
+import { PenyediaSesi, useSesi } from '@/fitur/akun/sesi'
 import { warna } from '@/tema'
 
 void SplashScreen.preventAutoHideAsync()
 const kueri = new QueryClient({ defaultOptions: { queries: { retry: 1 } } })
 
 export default function Akar() {
+  return (
+    <QueryClientProvider client={kueri}>
+      <PenyediaSesi>
+        <StatusBar style="dark" />
+        <Gerbang />
+      </PenyediaSesi>
+    </QueryClientProvider>
+  )
+}
+
+function Gerbang() {
   const [siap, gagal] = useFonts({ PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold })
-  const tampil = siap || gagal !== null // huruf gagal dimuat: pakai huruf bawaan HP
+  const { sesi, memuat } = useSesi()
+  const tampil = (siap || gagal !== null) && !memuat // huruf gagal dimuat: pakai huruf bawaan HP
   useEffect(() => { if (tampil) void SplashScreen.hideAsync() }, [tampil])
   if (!tampil) return null
   return (
-    <QueryClientProvider client={kueri}>
-      <StatusBar style="dark" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: warna.putih } }} />
-    </QueryClientProvider>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: warna.putih } }}>
+      <Stack.Protected guard={sesi !== null} redirectTo="(masuk)"><Stack.Screen name="(pelanggan)" /></Stack.Protected>
+      <Stack.Protected guard={sesi === null} redirectTo="(pelanggan)"><Stack.Screen name="(masuk)" /></Stack.Protected>
+      {/* Di luar gerbang: sesinya terbuka di tengah jalan, begitu kodenya diterima. */}
+      <Stack.Screen name="sandi-baru" />
+    </Stack>
   )
 }

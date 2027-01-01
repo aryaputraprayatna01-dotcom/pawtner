@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "uji": "vitest run",
-    "cek": "tsc --noEmit"
+    "cek": "tsc --noEmit",
+    "server": "node server.ts"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
