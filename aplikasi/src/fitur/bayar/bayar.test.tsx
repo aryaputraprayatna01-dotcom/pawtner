@@ -48,6 +48,14 @@ test('waktunya hampir habis', async () => {
   jawab('pesanan_saya', [buat({ sisa_detik: 40 })]); jawab('bayar:mulai', { galat: 'TAHANAN_HABIS' }); await tampil(<RincianPesanan />); await tekan('Bayar')
   expect(await teks('Waktunya keburu habis. Pesan lagi aja, ya.')).toBeOnTheScreen()
 })
+test('pembayarannya ditolak', async () => {
+  jawab('pesanan_saya', [buat({})]); jawab('bayar:mulai', { halaman: 'https://midtrans/1' }); jawab('bayar:cek', { status: 'gagal' }); await tampil(<RincianPesanan />); await tekan('Bayar')
+  expect(await teks('Pembayarannya gagal. Coba lagi, ya.')).toBeOnTheScreen()
+})
+test('kedaluwarsa dengan pembayaran gagal tetap dicek sekali, seperti yang dijanjikan di layar', async () => {
+  jawab('pesanan_saya', [buat({ status_tampil: 'kedaluwarsa', sisa_detik: 0, bayar_status: 'gagal' })]); jawab('bayar:cek', { status: 'gagal' }); await tampil(<RincianPesanan />)
+  expect(await teks(/Telanjur bayar\?/)).toBeOnTheScreen(); await waitFor(() => expect(terpanggil('bayar:cek')).toHaveLength(1))
+})
 test('tagihan yang belum jelas ditanyakan sendiri waktu layar dibuka', async () => {
   jawab('pesanan_saya', [buat({ status_tampil: 'kedaluwarsa', sisa_detik: 0, bayar_status: 'menunggu' })]); jawab('bayar:cek', { status: 'direfund' })
   await tampil(<RincianPesanan />); await waitFor(() => expect(terpanggil('bayar:cek')).toHaveLength(1)); await waitFor(() => expect(terpanggil('pesanan_saya')).toHaveLength(2))
@@ -77,7 +85,7 @@ test('persennya berubah selagi lembar terbuka', async () => {
   expect(await teks('Balik Rp190.000 (50%)')).toBeOnTheScreen(); expect(screen.getByText('Uang yang balik barusan berubah. Cek lagi angkanya, ya.')).toBeOnTheScreen()
 })
 test.each([
-  ['menunggu', 'Rp190.000 lagi kami balikin.'], ['manual', 'Rp190.000 kami transfer langsung. Nanti kami hubungi kamu.'], ['selesai', 'Rp190.000 udah kami balikin ke tempat kamu bayar.'],
+  ['menunggu', 'Rp190.000 lagi kami balikin.'], ['manual', 'Rp190.000 kami transfer langsung. Nanti kami hubungi kamu.'], ['selesai', 'Rp190.000 udah kami balikin.'],
 ] as const)('refund %s', async (refund_status, tulisan) => {
   jawab('pesanan_saya', [buat({ status_tampil: 'batal', refund_jumlah: 190000, refund_status })]); jawab('bayar:refund', { status: 'menunggu' }); await tampil(<RincianPesanan />)
   expect(await teks(tulisan)).toBeOnTheScreen(); await waitFor(() => expect(terpanggil('bayar:refund')).toHaveLength(refund_status === 'menunggu' ? 1 : 0))

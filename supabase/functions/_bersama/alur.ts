@@ -30,6 +30,10 @@ async function periksa(alat: Alat, order: string): Promise<string> {
   const { kode, isi } = await tanya(alat, `${alamat(order)}/status`)
   if (kode === 404) return 'tunggu' // halamannya sudah dibuat, tapi cara bayarnya belum dipilih
   if (!isi.transaction_status) throw new Error(`status Midtrans ${kode}`)
+  if (['refund', 'partial_refund'].includes(isi.transaction_status)) { // uangnya sudah balik: jangan sampai ditransfer manual juga
+    const [r] = await alat.server('data_refund', { p_pesanan: null, p_order: order })
+    if (r) await alat.server('selesaikan_refund', { p_pesanan: r.pesanan_id, p_status: 'selesai' })
+  }
   const hasil = bacaHasil(isi)
   if (hasil === 'tunggu') return hasil
   const jadi = await alat.server('terapkan_pembayaran', { p_order: order, p_hasil: hasil, p_jumlah: bacaJumlah(isi.gross_amount), p_metode: isi.payment_type, p_transaksi: isi.transaction_id })
@@ -96,5 +100,22 @@ export async function layaniKabar(alat: Alat, kabar: Kabar | null): Promise<numb
   } catch (e) {
     console.error('kabar', kabar.order_id, e)
     return e instanceof Error && ['ORDER_TIDAK_ADA', 'JUMLAH_BEDA'].includes(e.message) ? 200 : 500 // diulang pun hasilnya sama
+  }
+}
+
+/** Dipanggil terjadwal. Mengurus refund dan tagihan yang tertinggal karena aplikasinya ditutup atau kabarnya hilang. */
+export async function sapu(alat: Alat, token: string): Promise<number> {
+  try {
+    for (const k of await alat.server('ambil_sapuan', { p_token: token })) {
+      try {
+        if (k.order_id) await periksa(alat, k.order_id)
+        await kirimRefund(alat, k.pesanan_id)
+      } catch (e) { console.error('sapu', k.pesanan_id, e) } // yang lain tetap diurus
+    }
+    return 200
+  } catch (e) {
+    if (e instanceof Error && e.message === 'TOKEN_SALAH') return 403
+    console.error('sapu', e)
+    return 500
   }
 }

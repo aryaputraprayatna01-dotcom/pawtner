@@ -21,7 +21,7 @@ const JUDUL: Record<Status, string> = {
 }
 
 const TEKS_REFUND: Record<NonNullable<Pesanan['refund_status']>, string> = {
-  menunggu: 'lagi kami balikin.', manual: 'kami transfer langsung. Nanti kami hubungi kamu.', selesai: 'udah kami balikin ke tempat kamu bayar.',
+  menunggu: 'lagi kami balikin.', manual: 'kami transfer langsung. Nanti kami hubungi kamu.', selesai: 'udah kami balikin.',
 }
 
 export default function RincianPesanan() {
@@ -63,6 +63,7 @@ function Rincian({ pesanan: p, sisaPada, muatUlang }: { pesanan: Pesanan; sisaPa
           <>
             <Galat teks={bayar.isError ? pesanGalat(bayar.error) : undefined} />
             {bayar.data === 'tunggu' && <Teks role="status">Pembayarannya belum masuk. Kalau udah bayar, tunggu sebentar, ya.</Teks>}
+            {bayar.data === 'gagal' && <Teks role="status">Pembayarannya gagal. Coba lagi, ya.</Teks>}
             <Tombol label="Bayar" onPress={() => bayar.mutate(p.id)} sibuk={bayar.isPending} />
             <Teks jenis="kecil" style={{ textAlign: 'center' }}>Pakai GoPay, atau QRIS dari aplikasi apa aja.</Teks>
             <Tombol label="Batalin" jenis="teks" mati={bayar.isPending} onPress={() => { batalkan.reset(); setTanya(true) }} />

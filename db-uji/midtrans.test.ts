@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { beforeEach, expect, test } from 'vitest'
-import { kirimRefund, layaniBayar, layaniKabar, type Alat } from '../supabase/functions/_bersama/alur.ts'
+import { kirimRefund, layaniBayar, layaniKabar, sapu, type Alat } from '../supabase/functions/_bersama/alur.ts'
 import { bacaHasil, bacaJumlah, isiSnap, tandaSah } from '../supabase/functions/_bersama/midtrans.ts'
 import { MidtransPalsu } from './midtrans-palsu'
 import { batalkan, bubu, dimas, lewatkanTahanan, naya, nginep, oyen, satu, siapkanToko, u, ubahStatus, type Baris } from './pembantu'
@@ -121,4 +121,27 @@ test('refund yang macet ikut dikirim saat kabar diulang', async () => {
   const id = await siapBayar(), o = await order(); await batalkan(naya, id); m.ubah(o, 'settlement'); m.tolakRefund = 500
   expect(await layaniKabar(alat(), m.kabar(o))).toBe(500); m.tolakRefund = 0
   expect(await layaniKabar(alat(), m.kabar(o))).toBe(200); expect(await refund()).toBe('selesai'); expect(await kirimRefund(alat(), id)).toBe('selesai')
+})
+test('refund manual yang ternyata sudah dikembalikan Midtrans jadi selesai, supaya tidak ditransfer lagi', async () => {
+  const id = await lunasLaluBatal(), o = await order(); m.tolakRefund = 412; await bayar(naya, 'refund', id); expect(await refund()).toBe('manual')
+  m.ubah(o, 'refund'); expect(await layaniKabar(alat(), m.kabar(o))).toBe(200); expect(await refund()).toBe('selesai')
+})
+
+const token = async () => (await satu('select token from kunci_sapu')).token as string
+test('sapu: refund dikirim walau aplikasinya sudah ditutup', async () => {
+  await lunasLaluBatal(); expect(await sapu(alat(), await token())).toBe(200); expect(await refund()).toBe('selesai'); expect(m.refund).toHaveLength(1)
+})
+test('sapu: uang yang kabarnya tidak pernah sampai tetap ketemu', async () => {
+  const id = await siapBayar(); m.ubah(await order(), 'settlement'); await sapu(alat(), await token()); expect(await status(id)).toBe('menunggu_bayar') // masih urusan aplikasi
+  await u.db.query(`update pembayaran set dibuat_pada = now() - interval '5 minutes'`); await sapu(alat(), await token()); expect(await status(id)).toBe('dikonfirmasi')
+})
+test('sapu: satu yang gagal tidak menahan yang lain', async () => {
+  const id = await siapBayar(); await u.db.query(`update pembayaran set dibuat_pada = now() - interval '5 minutes'`); m.ubah(await order(), 'settlement')
+  await u.db.query('update tipe_kamar set jumlah = 9'); const p = await nginep(dimas, bubu, 18, 22); await layaniBayar(alat(dimas), { aksi: 'mulai', pesanan: p.id }, akun)
+  await u.db.query(`update pembayaran set jumlah = 1, dibuat_pada = now() - interval '4 minutes' where pesanan_id = $1`, [p.id]); m.ubah((await satu('select order_id from pembayaran where pesanan_id = $1', [p.id])).order_id, 'settlement')
+  expect(await sapu(alat(), await token())).toBe(200); expect(await status(id)).toBe('dikonfirmasi'); expect(await status(p.id)).toBe('menunggu_bayar')
+})
+test('sapu dengan token salah ditolak, dan tokennya tidak terbaca pelanggan', async () => {
+  await lunasLaluBatal(); for (const t of ['', 'x', '00000000-0000-4000-8000-000000000001']) expect(await sapu(alat(), t)).toBe(403)
+  expect(m.refund).toHaveLength(0); expect(await u.galat(u.sebagai(naya, (t) => t.query('select * from kunci_sapu')))).toMatch(/permission denied/)
 })

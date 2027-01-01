@@ -33,7 +33,7 @@ export function useCekBayar(p: Pesanan) {
   const kueri = useQueryClient()
   const menunggu = p.status_tampil === 'menunggu_bayar'
   return useQuery({
-    queryKey: ['cek-bayar', p.id], enabled: p.bayar_status === 'menunggu' || (p.bayar_status === 'gagal' && menunggu),
+    queryKey: ['cek-bayar', p.id], enabled: p.bayar_status === 'menunggu' || (p.bayar_status === 'gagal' && (menunggu || p.status_tampil === 'kedaluwarsa')),
     staleTime: 0, refetchInterval: menunggu ? 5000 : false,
     queryFn: async () => {
       const { status } = await minta('cek', p.id)

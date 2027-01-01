@@ -65,7 +65,7 @@ terapkan_pembayaran(p_order text, p_hasil text, p_jumlah int, p_metode text, p_t
 ```
 Galat baru: `TAHANAN_HABIS`, `SUDAH_DIBAYAR`, `JUMLAH_BEDA`, `ORDER_TIDAK_ADA`. Pelanggan boleh membaca `pembayaran` (tanpa `halaman`, `transaksi_id`) dan `refund` miliknya, tidak menulis.
 
-- [ ] **Step 1: Uji yang gagal.** Pakai pembantu dari `pesanan.test.ts` (pindahkan ke `db-uji/pembantu.ts`).
+- [x] **Step 1: Uji yang gagal.** Pakai pembantu dari `pesanan.test.ts` (pindahkan ke `db-uji/pembantu.ts`).
   - `mulai_bayar dua kali mengembalikan order_id yang sama`, dan `detik` antara 1 dan 900.
   - `tahanan sisa kurang dari 60 detik` → `TAHANAN_HABIS`. Pesanan orang lain → `ORDER_TIDAK_ADA`. Pesanan yang sudah lunas → `SUDAH_DIBAYAR`.
   - `lunas tepat waktu` → `'dikonfirmasi'`, `pesanan.status = 'dikonfirmasi'`, riwayat bertambah.
@@ -77,10 +77,10 @@ Galat baru: `TAHANAN_HABIS`, `SUDAH_DIBAYAR`, `JUMLAH_BEDA`, `ORDER_TIDAK_ADA`. 
   - `telat, anabul sudah punya jadwal lain di tanggal itu` → `'direfund'`.
   - `sudah dibatalkan pelanggan lalu dibayar` → `'direfund'`, walau kamarnya kosong.
   - `pelanggan memanggil terapkan_pembayaran` → `permission denied`.
-- [ ] **Step 2:** `npm --prefix db-uji run uji`. Expected: FAIL, `relation "pembayaran" does not exist`.
-- [ ] **Step 3: Tulis migrasi.** `order_id` = `'PWT-' || id pembayaran`. `terapkan_pembayaran` mengunci kamar atau slot sebelum pesanan, lalu menghitung sisa tanpa pesanan ini.
-- [ ] **Step 4:** Expected: PASS semua, termasuk 35 uji lama.
-- [ ] **Step 5: Commit** `pembayaran di database`.
+- [x] **Step 2:** `npm --prefix db-uji run uji`. Expected: FAIL, `relation "pembayaran" does not exist`.
+- [x] **Step 3: Tulis migrasi.** `order_id` = `'PWT-' || id pembayaran`. `terapkan_pembayaran` mengunci kamar atau slot sebelum pesanan, lalu menghitung sisa tanpa pesanan ini.
+- [x] **Step 4:** Expected: PASS semua, termasuk 35 uji lama.
+- [x] **Step 5: Commit** `pembayaran di database`.
 
 ### Task 2: Batal, refund, ganti jadwal
 
@@ -97,7 +97,7 @@ selesaikan_refund(p_pesanan uuid, p_status text) returns void                   
 ```
 Waktu mulai penitipan: `masuk` jam 00.00 WIB. Galat baru: `PERSEN_BERUBAH`, `SUDAH_PERNAH_GANTI`, `TERLALU_MEPET`. Kolom baru `pesanan.sudah_ganti boolean default false`.
 
-- [ ] **Step 1: Uji yang gagal.**
+- [x] **Step 1: Uji yang gagal.**
   - Grooming Rp110.000: 25 jam → 100% Rp110.000; 7 jam → 50% Rp55.000; 5 jam → 0%.
   - Penitipan Rp380.000: 4 hari → 100%; 2 hari → 50% Rp190.000; 12 jam → 0%.
   - Tepat 24 jam grooming → 50% (aturannya "lebih dari").
@@ -108,7 +108,7 @@ Waktu mulai penitipan: `masuk` jam 00.00 WIB. Galat baru: `PERSEN_BERUBAH`, `SUD
   - `selesaikan_refund` `'manual'` lalu `'selesai'` → `selesai`; `'selesai'` lalu `'manual'` → tetap `selesai`.
   - `hapus_akun` selagi refund belum `selesai` → `MASIH_ADA_PESANAN`, supaya pelanggannya masih bisa dihubungi.
   - Ganti jadwal: lama nginep dan total tetap; slot atau kamar penuh ditolak; kedua kali → `SUDAH_PERNAH_GANTI`; kurang dari 24 jam → `TERLALU_MEPET`; vaksin habis sebelum tanggal pulang baru → `VAKSIN_KURANG`.
-- [ ] **Step 2:** Expected: FAIL. **Step 3:** tulis migrasi. **Step 4:** Expected: PASS semua. **Step 5: Commit** `batal, refund, dan ganti jadwal`.
+- [x] **Step 2:** Expected: FAIL. **Step 3:** tulis migrasi. **Step 4:** Expected: PASS semua. **Step 5: Commit** `batal, refund, dan ganti jadwal`.
 
 ### Task 3: Edge Function
 
@@ -125,24 +125,24 @@ export function isiSnap(o: { order_id: string; jumlah: number; detik: number; na
 // POST bayar { aksi: 'mulai' | 'cek' | 'refund', pesanan: string } -> { halaman?: string; status?: string }
 ```
 
-- [ ] **Step 1: Uji yang gagal.** Tanda sah dan tanda yang diubah satu huruf; `settlement` dan `capture`+`accept` → lunas; `capture`+`challenge`, `pending` → tunggu; `deny`, `cancel`, `expire`, `failure` → gagal; `refund`, `partial_refund` → tunggu (tidak mengubah pesanan); `'380000.50'` → null; `isiSnap` hanya membuka `gopay` dan `other_qris`, `expiry` dalam menit dibulatkan ke bawah.
-- [ ] **Step 2:** Expected: FAIL. **Step 3:** tulis modul dan dua fungsi.
+- [x] **Step 1: Uji yang gagal.** Tanda sah dan tanda yang diubah satu huruf; `settlement` dan `capture`+`accept` → lunas; `capture`+`challenge`, `pending` → tunggu; `deny`, `cancel`, `expire`, `failure` → gagal; `refund`, `partial_refund` → tunggu (tidak mengubah pesanan); `'380000.50'` → null; `isiSnap` hanya membuka `gopay` dan `other_qris`, `expiry` dalam menit dibulatkan ke bawah.
+- [x] **Step 2:** Expected: FAIL. **Step 3:** tulis modul dan dua fungsi.
   - `midtrans-kabar`: tanda salah → 403. Setelah tanda sah, tanyakan ulang `GET /v2/{order_id}/status` dan pakai jawaban itu. Galat sementara → 500 supaya Midtrans mengulang. Order tidak dikenal → 200.
   - `bayar` `cek`: kalau `pembayaran.status = 'menunggu'`, tanya Midtrans lalu `terapkan_pembayaran`.
   - `bayar` `refund`: `POST /v2/{order_id}/refund` dengan `refund_key` = id refund, jadi aman diulang. Jawaban berhasil → `'selesai'`. Ditolak Midtrans (4xx) → `'manual'`. Putus atau 5xx → tetap `menunggu` dan boleh diulang. Dipanggil juga otomatis setelah `'direfund'`.
-- [ ] **Step 4:** Expected: PASS. **Step 5: Commit** `edge function midtrans`.
+- [x] **Step 4:** Expected: PASS. **Step 5: Commit** `edge function midtrans`.
 
 ### Task 4: Layar bayar dan batal
 
 **Files:** Create `aplikasi/src/fitur/bayar/{data.ts,Bayar.tsx,Batal.tsx,bayar.test.tsx}`, `aplikasi/src/app/(pelanggan)/ganti-jadwal.tsx`. Modify `pesanan/[id].tsx`, `lib/galat.ts`.
 
-- [ ] **Step 1: Uji yang gagal.** Bayar membuka `halaman` lewat `WebBrowser.openAuthSessionAsync`; kembali dari halaman memanggil `cek` dan memuat ulang pesanan, apa pun cara menutupnya; masih `menunggu` setelah kembali → "Pembayarannya belum masuk. Kalau udah bayar, tunggu sebentar, ya."; internet putus saat `mulai` → Bayar bisa ditekan lagi; pesanan lunas menampilkan tombol Ganti jadwal dan Batalin; lembar batal menulis "Balik Rp190.000 (50%)" sebelum tombol setuju; `PERSEN_BERUBAH` menampilkan angka baru dan tidak membatalkan; refund `menunggu` → "Uangnya lagi kami balikin."; refund `manual` → "Uangnya kami transfer langsung. Nanti kami hubungi kamu."
-- [ ] **Step 2:** Expected: FAIL. **Step 3:** tulis layar, hapus teks "Bayar dari aplikasi lagi kami siapin." **Step 4:** `uji`, `cek`, `lint` bersih, lalu coba di jendela HP dengan halaman bayar palsu. **Step 5: Commit** `bayar, batal, ganti jadwal`.
+- [x] **Step 1: Uji yang gagal.** Bayar membuka `halaman` lewat `WebBrowser.openAuthSessionAsync`; kembali dari halaman memanggil `cek` dan memuat ulang pesanan, apa pun cara menutupnya; masih `menunggu` setelah kembali → "Pembayarannya belum masuk. Kalau udah bayar, tunggu sebentar, ya."; internet putus saat `mulai` → Bayar bisa ditekan lagi; pesanan lunas menampilkan tombol Ganti jadwal dan Batalin; lembar batal menulis "Balik Rp190.000 (50%)" sebelum tombol setuju; `PERSEN_BERUBAH` menampilkan angka baru dan tidak membatalkan; refund `menunggu` → "Uangnya lagi kami balikin."; refund `manual` → "Uangnya kami transfer langsung. Nanti kami hubungi kamu."
+- [x] **Step 2:** Expected: FAIL. **Step 3:** tulis layar, hapus teks "Bayar dari aplikasi lagi kami siapin." **Step 4:** `uji`, `cek`, `lint` bersih, lalu coba di jendela HP dengan halaman bayar palsu. **Step 5: Commit** `bayar, batal, ganti jadwal`.
 
 ### Task 5: Sambung ke Midtrans Sandbox
 
-- [ ] **Step 1: Langkah pemilik** (lihat atas). Cocokkan nama `other_qris` dengan akun Sandbox. Nama ini belum terbukti dari dokumen yang dibaca.
-- [ ] **Step 2:** Setelah pemilik setuju, kirim dua migrasi dan dua fungsi ke proyek uji. Isi Notification URL di Midtrans: `https://rbuxdqxivgljmmwdymqb.supabase.co/functions/v1/midtrans-kabar`.
+- [ ] **Step 1: Langkah pemilik** (lihat atas). Nama `other_qris` ada di dokumen Midtrans, tinggal dicek muncul di akun Sandbox.
+- [ ] **Step 2:** Setelah pemilik setuju, kirim tiga migrasi dan tiga fungsi (`bayar`, `midtrans-kabar`, `sapu`) ke proyek uji, lalu jalankan `supabase/jadwal.sql`. Isi Notification URL di Midtrans: `https://rbuxdqxivgljmmwdymqb.supabase.co/functions/v1/midtrans-kabar`.
 - [ ] **Step 3: Uji nyata di Sandbox**, catat di `docs/uji-bayar.md`: bayar QRIS dan GoPay lewat simulator, biarkan kedaluwarsa, tutup halaman di tengah jalan, kirim kabar dengan tanda palsu (harus 403), batal 100% dan 50% sampai refund tercatat di Midtrans.
 - [ ] **Step 4: Commit** `uji bayar sandbox`.
 
