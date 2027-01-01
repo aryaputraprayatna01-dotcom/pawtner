@@ -1,6 +1,6 @@
 # Catatan Rencana 5: rilis
 
-Dikerjakan 1 Januari 2027 di cabang `rencana-5-rilis` (folder `C:\dev\pawtner-bayar`). Belum dikirim ke mana pun. Langkah pemilik ada di [rilis.md](rilis.md), dan yang masih kurang bisa dilihat dengan `node skrip/siap-rilis.mjs`.
+Dikerjakan 1 Januari 2027 di cabang `rencana-5-rilis` (folder `C:\dev\pawtner-bayar`). Langkah pemilik ada di [rilis.md](rilis.md), dan yang masih kurang bisa dilihat dengan `node skrip/siap-rilis.mjs`.
 
 ## Yang ada
 
@@ -23,6 +23,12 @@ Dikerjakan 1 Januari 2027 di cabang `rencana-5-rilis` (folder `C:\dev\pawtner-ba
 ## Diuji
 
 148 uji database, 170 uji layar, pemeriksaan Expo 20/20, 60 putaran rebutan di Postgres asli dengan notifikasi menyala, paket Android jadi. Peninjau baru menemukan 9 hal, tidak ada yang gawat, semuanya diperbaiki dengan uji yang gagal dulu kalau menyangkut kode.
+
+## Terpasang di Supabase uji (1 Januari 2027)
+
+`DUITKU_MODE` = `uji`, tiga fungsi bayar versi baru, migrasi `20270108000001`, dan jadwal `ingatkan-besok`. Migrasi itu sekarang beku.
+
+Terbukti di sana: tagihan Sandbox dibuat, BNI VA dibayar lewat simulator, kabarnya masuk, pesanan jadi pasti, notifikasinya terkirim ke Expo lewat `pg_net`, dan Expo menjawab (token uji ditolak karena bukan HP sungguhan). Pelanggan biasa tidak bisa membaca `perangkat` atau mengirim notifikasi. Kabar palsu 403, `sapu` tanpa token 403.
 
 ## Belum diuji
 

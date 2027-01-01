@@ -49,7 +49,7 @@ Proyek yang sekarang (`rbuxdqxivgljmmwdymqb`) buat uji. Jangan dipakai buat pela
 7. **(kamu)** Sambungkan pengirim email sendiri (SMTP). Pengirim bawaan Supabase cuma buat uji dan jatahnya sangat kecil. Templat email juga baru bisa diubah setelah ini.
 8. Auth: nyalakan **Confirm email**, panjang sandi minimal 8, isi **Site URL** dengan `https://SITUSMU/email-jadi.html`, dan pastikan templat **Reset Password** memuat `{{ .Token }}`.
 
-**Proyek uji juga perlu diperbarui** sebelum versi coba dibangun, urut: kunci `DUITKU_MODE` diisi `uji`, lalu tiga fungsi versi baru, migrasi `20270108000001_notifikasi.sql`, dan baris `ingatkan-besok` di `jadwal.sql`.
+Proyek uji sudah diperbarui sampai migrasi `20270108000001` (1 Januari 2027).
 
 ## 4. Notifikasi Android
 
