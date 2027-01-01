@@ -42,6 +42,7 @@ function Rincian({ pesanan: p, sisaPada, muatUlang }: { pesanan: Pesanan; sisaPa
   const tgl = tanggalPesanan(p)
   const kapan = p.masuk && p.pulang ? `${selisihHari(p.masuk, p.pulang)} malam, ${tulisRentang(p.masuk, p.pulang)}` : `${namaHariLengkap(tgl)}, ${tulisTanggal(tgl)}${jamPesanan(p)}`
   const menunggu = p.status_tampil === 'menunggu_bayar', lunas = p.status_tampil === 'dikonfirmasi'
+  const adaUang = lunas || p.status_tampil === 'berjalan' || (p.refund_status !== null && p.refund_status !== 'selesai') || (p.status_tampil === 'kedaluwarsa' && p.bayar_status !== null)
   const baris: [string, string][] = [['Anabul', p.nama_hewan], [p.jenis === 'grooming' ? 'Perawatan' : 'Kamar', p.nama_item], ['Kapan', kapan], ['Status', NAMA_STATUS[p.status_tampil]]]
 
   return (
@@ -53,7 +54,7 @@ function Rincian({ pesanan: p, sisaPada, muatUlang }: { pesanan: Pesanan; sisaPa
         </View>
       )}
       {p.status_tampil === 'kedaluwarsa' && <Teks jenis="redup" style={{ marginBottom: 14 }}>Tempatnya udah kami lepas. {p.bayar_status ? 'Telanjur bayar? Tenang, uangnya kami cek. Kalau tempatnya udah diambil, baliknya penuh.' : 'Nggak ada yang ditagih, kok.'}</Teks>}
-      {(lunas || p.status_tampil === 'berjalan') && <AjakAkun teks="Pesanan ini cuma bisa dibuka dari sini. Bikin akun biar nggak hilang." />}
+      {adaUang && <AjakAkun teks="Pesanan ini cuma bisa dibuka dari sini. Bikin akun biar nggak hilang." />}
       {(lunas || p.status_tampil === 'berjalan') && <Ajak teks={`Mau dikabarin begitu ada kabar dari ${p.nama_hewan}?`} />}
       {p.refund_status && <Refund pesanan={p} />}
       {['berjalan', 'selesai', 'batal'].includes(p.status_tampil) && <DaftarKabar pesananId={p.id} namaHewan={p.nama_hewan} kosong={p.status_tampil === 'berjalan' ? 'Kabar pertama muncul di sini.' : undefined} pantau={p.status_tampil === 'berjalan'} />}

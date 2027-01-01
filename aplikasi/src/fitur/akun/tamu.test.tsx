@@ -2,7 +2,7 @@ import { screen, userEvent, waitFor } from '@testing-library/react-native'
 import { renderRouter } from 'expo-router/testing-library'
 import { aturSesi, bersihkan, jawab, SESI_NAYA, SESI_TAMU, supabase, terpanggil, tolak } from '@/uji/tiruan'
 import { kueri } from '@/lib/kueri'
-import { bikinAkun } from './aksi'
+import { bikinAkun, hapusAkun } from './aksi'
 
 jest.mock('@/lib/supabase', () => jest.requireActual('@/uji/tiruan'))
 beforeEach(() => { bersihkan(); kueri.clear(); jawab('profil', { nama: 'Tamu', telepon: null }) })
@@ -46,6 +46,23 @@ test('bikinAkun yang masih menunggu konfirmasi email tidak dianggap jadi', async
   await expect(bikinAkun(NAYA)).rejects.toMatchObject({ code: 'email_not_confirmed' })
 })
 
+test('sesinya gagal diperbarui: bikin akun dan hapus akun gagal terang-terangan', async () => {
+  const error = { name: 'AuthRetryableFetchError', message: 'fetch failed' }
+  for (const kerja of [() => bikinAkun(NAYA), hapusAkun]) {
+    supabase.auth.getSession.mockResolvedValueOnce({ data: { session: null }, error } as never)
+    await expect(kerja()).rejects.toBe(error)
+    await expect(kerja()).rejects.toBeDefined() // tanpa sesi sama sekali
+  }
+  expect(supabase.auth.updateUser).not.toHaveBeenCalled(); expect(terpanggil('hapus_akun')).toEqual([])
+})
+test('yang sudah punya akun tidak bisa kena ganti sandi dari form ini', async () => {
+  aturSesi(SESI_NAYA); await bikinAkun(NAYA)
+  expect(supabase.auth.updateUser).not.toHaveBeenCalled(); expect(terpanggil('profil')).toEqual([])
+})
+test('sebelum masuk, tamu diberi tahu datanya cuma ada di sini', async () => {
+  await buka('/'); expect(await screen.findByText(/datanya cuma kesimpen di sini/)).toBeOnTheScreen()
+})
+
 test('akun tamu: diajak bikin akun, lalu layarnya jadi akun biasa', async () => {
   aturSesi(SESI_TAMU); supabase.auth.updateUser.mockImplementation(jadiAkun)
   await buka('/akun')
@@ -75,9 +92,13 @@ test('tamu yang pesanannya masih jalan tidak bisa keluar', async () => {
   expect(await screen.findByText('Masih ada pesanan yang jalan. Tunggu selesai dulu, ya.')).toBeOnTheScreen()
   expect(supabase.auth.signOut).not.toHaveBeenCalled()
 })
-test.each([['dikonfirmasi', SESI_TAMU, 1], ['menunggu_bayar', SESI_TAMU, 0], ['dikonfirmasi', SESI_NAYA, 0]] as const)('rincian pesanan %s: ajakan bikin akun cuma buat tamu yang udah bayar', async (status_tampil, sesi, banyak) => {
+test.each([
+  ['dikonfirmasi', {}, SESI_TAMU, 1], ['dikonfirmasi', {}, SESI_NAYA, 0], ['menunggu_bayar', {}, SESI_TAMU, 0],
+  ['batal', { refund_status: 'menunggu', refund_jumlah: 380000 }, SESI_TAMU, 1], ['batal', { refund_status: 'selesai', refund_jumlah: 380000 }, SESI_TAMU, 0],
+  ['kedaluwarsa', { bayar_status: 'menunggu' }, SESI_TAMU, 1], ['kedaluwarsa', {}, SESI_TAMU, 0],
+] as const)('rincian pesanan %s %j: ajakan bikin akun selama ada uang tamu di situ', async (status_tampil, beda, sesi, banyak) => {
   aturSesi(sesi)
-  jawab('pesanan_saya', [{ id: 'p1', jenis: 'penitipan', status_tampil, total: 380000, sisa_detik: 900, hewan_id: 'h1', nama_hewan: 'Oyen', nama_item: 'Dekat jendela', mulai: null, masuk: '2099-01-19', pulang: '2099-01-23', catatan: null, sudah_ganti: false, bayar_status: null, refund_status: null, dibuat_pada: '2027-01-09T06:20:00Z' }])
+  jawab('pesanan_saya', [{ id: 'p1', jenis: 'penitipan', status_tampil, total: 380000, sisa_detik: 900, hewan_id: 'h1', nama_hewan: 'Oyen', nama_item: 'Dekat jendela', mulai: null, masuk: '2099-01-19', pulang: '2099-01-23', catatan: null, sudah_ganti: false, bayar_status: null, refund_status: null, dibuat_pada: '2027-01-09T06:20:00Z', ...beda }])
   await buka('/pesanan/p1'); await screen.findByText('Dekat jendela')
   expect(screen.queryAllByRole('button', { name: 'Bikin akun' })).toHaveLength(banyak)
 })

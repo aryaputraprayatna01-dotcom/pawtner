@@ -6,6 +6,14 @@ const rapikan = (email: string) => email.trim().toLowerCase()
 /** Lempar galat dari Supabase, supaya pemanggil cukup pakai try/catch dan pesanGalat(). */
 const cek = ({ error }: { error: unknown }) => { if (error) throw error }
 
+/** Sesi yang gagal diperbarui bukan berarti selesai: lempar, jangan diam-diam berhenti. */
+async function sesiSekarang() {
+  const { data: { session }, error } = await supabase.auth.getSession()
+  cek({ error })
+  if (!session) throw new Error('belum masuk')
+  return session
+}
+
 export const periksaEmail = (email: string) => (/^\S+@\S+\.\S+$/.test(email.trim()) ? undefined : 'Emailnya belum bener.')
 export const periksaSandi = (sandi: string) => (sandi.length >= 8 ? undefined : 'Minimal 8 huruf, ya.')
 export const periksaTelepon = (telepon: string) => /^(\+?62|0)8\d{7,11}$/.test(telepon.replace(/[\s-]/g, ''))
@@ -34,8 +42,8 @@ export async function masukTamu() { cek(await supabase.auth.signInAnonymously({ 
 
 /** Tamu jadi akun biasa. Penggunanya tetap sama, jadi anabul dan pesanannya ikut. */
 export async function bikinAkun({ nama, email, sandi }: Pendaftar) {
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session) return
+  const session = await sesiSekarang()
+  if (!session.user.is_anonymous) return // sudah jadi akun, jangan sampai sandinya ikut terganti
   // Nama dulu: begitu emailnya terpasang, mengulang langkah itu ditolak server.
   cek(await supabase.from('profil').update({ nama: nama.trim() }).eq('id', session.user.id))
   const { data, error } = await supabase.auth.updateUser({ email: rapikan(email), password: sandi, data: { nama: nama.trim() } })
@@ -60,8 +68,7 @@ export async function gantiSandi({ email, kode, sandi }: { email: string; kode: 
 }
 
 export async function hapusAkun() {
-  const { data: { session } } = await supabase.auth.getSession()
-  if (!session) return
+  const session = await sesiSekarang()
   cek(await supabase.rpc('cek_hapus_akun')) // sebelum foto, supaya yang ditolak tidak kehilangan fotonya
   const { data: pesanan, error } = await supabase.from('pesanan_saya').select('id, status_tampil')
   cek({ error })

@@ -32,7 +32,7 @@ export default function Masuk() {
     <Halaman>
       <Teks style={gaya.logo}>Pawtner</Teks>
       <Teks jenis="h1">Mau mulai dari mana?</Teks>
-      <Teks jenis="redup" style={gaya.sub}>Bisa langsung pakai. Akunnya dibikin nanti juga boleh.</Teks>
+      <Teks jenis="redup" style={gaya.sub}>Bisa langsung pakai, tapi datanya cuma kesimpen di sini. Akunnya dibikin nanti juga boleh.</Teks>
       <Galat teks={galat?.di === 'tamu' ? galat.teks : undefined} />
       <Tombol label="Masuk sebagai tamu" onPress={() => { void jalankan('tamu', masukTamu) }} sibuk={sibuk === 'tamu'} mati={sibuk === 'akun'} />
       <SetujuHukum dengan="masuk sebagai tamu" />
