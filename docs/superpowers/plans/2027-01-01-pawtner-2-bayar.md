@@ -142,7 +142,7 @@ export function isiSnap(o: { order_id: string; jumlah: number; detik: number; na
 ### Task 5: Sambung ke Midtrans Sandbox
 
 - [ ] **Step 1: Langkah pemilik** (lihat atas). Nama `other_qris` ada di dokumen Midtrans, tinggal dicek muncul di akun Sandbox.
-- [ ] **Step 2:** Setelah pemilik setuju, kirim tiga migrasi dan tiga fungsi (`bayar`, `midtrans-kabar`, `sapu`) ke proyek uji, lalu jalankan `supabase/jadwal.sql`. Isi Notification URL di Midtrans: `https://rbuxdqxivgljmmwdymqb.supabase.co/functions/v1/midtrans-kabar`.
+- [ ] **Step 2:** Setelah pemilik setuju, kirim tiga migrasi dan tiga fungsi (`bayar`, `midtrans-kabar`, `sapu`) ke proyek uji, lalu jalankan `supabase/jadwal.sql`. Notification URL di Midtrans tidak diubah: alamatnya dikirim di tiap pembayaran.
 - [ ] **Step 3: Uji nyata di Sandbox**, catat di `docs/uji-bayar.md`: bayar QRIS dan GoPay lewat simulator, biarkan kedaluwarsa, tutup halaman di tengah jalan, kirim kabar dengan tanda palsu (harus 403), batal 100% dan 50% sampai refund tercatat di Midtrans.
 - [ ] **Step 4: Commit** `uji bayar sandbox`.
 

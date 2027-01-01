@@ -42,7 +42,7 @@ const alat = (uid?: string): Alat => {
     return (f === 'sebagai' ? await u.sebagai(uid!, jalan as never) as { rows: Baris[] } : await u.sebagaiServer(jalan as never) as { rows: Baris[] }).rows
   }
   return {
-    kunci: KUNCI, kunciTanda: m.kunciTanda, ambil: m.ambil,
+    kunci: KUNCI, kunciTanda: m.kunciTanda, alamatKabar: 'https://uji/kabar', ambil: m.ambil,
     server: async (n, a) => { const r = await rpc('sebagaiServer', n, a); return n === 'terapkan_pembayaran' ? r[0].terapkan_pembayaran : r },
     pelanggan: (n, a) => rpc('sebagai', n, a),
   }
@@ -57,6 +57,7 @@ async function siapBayar() { const p = await nginep(naya, oyen, 18, 22); await b
 
 test('mulai dua kali membuka halaman yang sama, Midtrans dihubungi sekali', async () => {
   const p = await nginep(naya, oyen, 18, 22), a = await bayar(naya, 'mulai', p.id), b = await bayar(naya, 'mulai', p.id)
+  expect(m.alamatKabar).toBe('https://uji/kabar') // akun Midtrans-nya dipakai proyek lain juga
   expect(a.halaman).toMatch(/^https?:/); expect(b).toEqual(a); expect(m.panggilan.filter((x) => x.includes('/transactions'))).toHaveLength(1)
 })
 test('Midtrans mati waktu mulai: galat biasa, lalu bisa diulang', async () => {
@@ -105,7 +106,7 @@ test('refund dua kali cuma mengirim sekali', async () => {
 })
 test('refund ditolak jadi manual; gangguan dan kunci salah tetap menunggu', async () => {
   const id = await lunasLaluBatal()
-  for (const kode of [500, 401, 429]) { m.tolakRefund = kode; expect(await bayar(naya, 'refund', id)).toEqual({ status: 'menunggu' }) }
+  for (const kode of [500, 401, 403, 429]) { m.tolakRefund = kode; expect(await bayar(naya, 'refund', id)).toEqual({ status: 'menunggu' }) }
   m.tolakRefund = 412; expect(await bayar(naya, 'refund', id)).toEqual({ status: 'manual' }); expect(await refund()).toBe('manual')
 })
 test('refund yang jawabannya hilang di jalan tidak dikira gagal', async () => {

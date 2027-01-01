@@ -8,6 +8,7 @@ export class MidtransPalsu {
   kunciTanda = 'kunci-tanda-uji' // Midtrans menandatangani kabar dengan kunci yang beda dari Server Key
   transaksi = new Map<string, Transaksi>()
   panggilan: string[] = []
+  alamatKabar: string | null = null
   refund: { order: string; jumlah: number; kunci: string }[] = []
   mati = false; tolakRefund = 0; putusSetelahRefund = false
   constructor(kunci: string, dasar = 'http://localhost:54321/bayar-palsu') { this.kunci = kunci; this.dasar = dasar }
@@ -28,6 +29,7 @@ export class MidtransPalsu {
     if (url.endsWith('/snap/v1/transactions')) {
       const { order_id, gross_amount } = badan.transaction_details
       if (this.transaksi.has(order_id)) return jawab(400, { error_messages: ['order_id sudah dipakai'] })
+      this.alamatKabar = new Headers(isi.headers).get('x-override-notification')
       this.daftar(order_id, gross_amount, badan.callbacks?.finish)
       return jawab(201, { token: 'uji', redirect_url: `${this.dasar}/${order_id}` })
     }

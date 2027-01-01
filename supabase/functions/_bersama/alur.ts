@@ -10,6 +10,8 @@ export type Alat = {
   kunci: string
   /** Signature Secret Key: buat memeriksa kabar dari Midtrans. */
   kunciTanda: string
+  /** Dikirim di tiap pembayaran, jadi setelan akun Midtrans-nya tidak ikut berubah. */
+  alamatKabar: string
   ambil: typeof fetch
   /** Panggil fungsi database sebagai server. */
   server(fungsi: string, args: Args): Promise<any>
@@ -21,7 +23,7 @@ type Jawaban = { galat?: string; halaman?: string; status?: string }
 async function tanya(alat: Alat, url: string, isi?: unknown): Promise<{ kode: number; isi: any }> {
   const r = await alat.ambil(url, {
     method: isi ? 'POST' : 'GET', body: isi ? JSON.stringify(isi) : undefined, signal: AbortSignal.timeout(10_000),
-    headers: { accept: 'application/json', 'content-type': 'application/json', authorization: `Basic ${btoa(`${alat.kunci}:`)}` },
+    headers: { accept: 'application/json', 'content-type': 'application/json', authorization: `Basic ${btoa(`${alat.kunci}:`)}`, 'x-override-notification': alat.alamatKabar },
   })
   const j = await r.json().catch(() => ({}))
   return { kode: Number(j.status_code ?? r.status), isi: j } // Midtrans kadang menjawab HTTP 200 dengan status_code 4xx di dalamnya
@@ -52,7 +54,7 @@ export async function kirimRefund(alat: Alat, pesanan: string | null, order: str
   try {
     const { kode } = await tanya(alat, `${alamat(r.order_id)}/refund`, { refund_key: r.id, amount: r.jumlah, reason: r.alasan })
     if (kode >= 200 && kode < 300) return await tutup('selesai')
-    if (kode < 400 || kode >= 500 || [401, 408, 429].includes(kode)) { console.error('refund tertunda', r.order_id, kode); return 'menunggu' }
+    if (kode < 400 || kode >= 500 || [401, 403, 408, 429].includes(kode)) { console.error('refund tertunda', r.order_id, kode); return 'menunggu' }
     // Ditolak bisa juga karena permintaan sebelumnya sudah jadi tapi jawabannya hilang. Jangan sampai uangnya balik dua kali.
     const { isi } = await tanya(alat, `${alamat(r.order_id)}/status`)
     if (!isi.transaction_status) return 'menunggu'

@@ -17,7 +17,7 @@ export function siapkanAlat(token = ''): Alat {
     return j
   }
   return {
-    kunci: wajib('MIDTRANS_SERVER_KEY'), kunciTanda: wajib('MIDTRANS_SIGNATURE_KEY'), ambil: fetch,
+    kunci: wajib('MIDTRANS_SERVER_KEY'), kunciTanda: wajib('MIDTRANS_SIGNATURE_KEY'), alamatKabar: `${wajib('SUPABASE_URL')}/functions/v1/midtrans-kabar`, ambil: fetch,
     server: panggil(kunciPertama('SUPABASE_SECRET_KEYS'), ''),
     pelanggan: panggil(kunciPertama('SUPABASE_PUBLISHABLE_KEYS'), token),
   }
