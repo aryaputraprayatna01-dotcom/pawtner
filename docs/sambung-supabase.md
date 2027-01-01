@@ -16,7 +16,7 @@ Dikerjakan sekali. Kata sandi dan token selalu diketik pemilik sendiri, jangan d
 
 Salin `aplikasi/.env.example` jadi `aplikasi/.env`, lalu isi dua baris itu. Jangan pernah isi *secret key* atau `service_role`.
 
-Jalankan dari `C:\dev\pawtner`, satu per satu:
+Jalankan dari folder utama proyek, satu per satu:
 
 | Perintah | Gunanya |
 |---|---|
