@@ -36,6 +36,8 @@ const TEKS = new Map([
   ['23505', 'Yang itu udah ada.'],
   ['invalid_credentials', 'Email atau kata sandinya salah.'],
   ['user_already_exists', 'Email ini udah terdaftar. Masuk aja, ya.'],
+  ['email_exists', 'Email ini udah dipakai akun lain. Pakai email lain, ya.'],
+  ['anonymous_provider_disabled', 'Mode tamunya lagi mati. Masuk atau daftar dulu, ya.'],
   ['weak_password', 'Kata sandinya minimal 8 huruf, ya.'],
   ['same_password', 'Sandinya sama kayak yang lama. Pakai yang lain, ya.'],
   ['otp_expired', 'Kodenya salah atau udah basi. Minta kode baru, ya.'],

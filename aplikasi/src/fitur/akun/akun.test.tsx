@@ -60,7 +60,7 @@ test('hapusAkun menghapus foto di dua tempat, lalu akunnya, lalu keluar', async 
 test('belum masuk diarahkan ke layar masuk, lalu salah sandi bisa dicoba lagi', async () => {
   supabase.auth.signInWithPassword.mockResolvedValue({ data: {}, error: { code: 'invalid_credentials' } })
   await renderRouter('./src/app', { initialUrl: '/akun' })
-  expect(await screen.findByText('Masuk dulu, yuk')).toBeOnTheScreen()
+  expect(await screen.findByText('Mau mulai dari mana?')).toBeOnTheScreen()
   const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
   await user.type(screen.getByLabelText('Email'), 'naya@contoh.id')
   await user.type(screen.getByLabelText('Kata sandi'), 'salahsalah')
@@ -73,7 +73,7 @@ test('sudah masuk: layar akun bisa dibuka, dan keluar mengembalikan ke layar mas
   await renderRouter('./src/app', { initialUrl: '/akun' })
   expect(await screen.findByText('Naya')).toBeOnTheScreen()
   await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(tombol('Keluar'))
-  await waitFor(() => expect(screen.getByText('Masuk dulu, yuk')).toBeOnTheScreen())
+  await waitFor(() => expect(screen.getByText('Mau mulai dari mana?')).toBeOnTheScreen())
 })
 test('hapus akun minta konfirmasi dulu', async () => {
   aturSesi(SESI_NAYA); jawab('profil', { nama: 'Naya', telepon: null })
@@ -89,7 +89,7 @@ describe('dibuka tanpa internet, tokennya sudah basi', () => {
   const buka = () => renderRouter('./src/app', { initialUrl: '/akun' })
   beforeEach(() => { adaSesiTersimpan.mockReturnValue(true); jawab('profil', { nama: 'Naya', telepon: null }) })
   test('bukan layar masuk, dan bisa dicoba lagi', async () => {
-    await buka(); expect(await screen.findByText('Internetnya putus')).toBeOnTheScreen(); expect(screen.queryByText('Masuk dulu, yuk')).toBeNull()
+    await buka(); expect(await screen.findByText('Internetnya putus')).toBeOnTheScreen(); expect(screen.queryByText('Mau mulai dari mana?')).toBeNull()
     await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(tombol('Coba lagi'))
     expect(reloadAppAsync).toHaveBeenCalledTimes(1)
   })
@@ -103,7 +103,7 @@ describe('dibuka tanpa internet, tokennya sudah basi', () => {
   })
   test('sesi yang ditolak server tetap diarahkan ke layar masuk', async () => {
     await buka(); await screen.findByText('Internetnya putus'); adaSesiTersimpan.mockReturnValue(false)
-    await act(async () => aturSesi(null)); expect(await screen.findByText('Masuk dulu, yuk')).toBeOnTheScreen()
+    await act(async () => aturSesi(null)); expect(await screen.findByText('Mau mulai dari mana?')).toBeOnTheScreen()
   })
 })
 test.each([['/daftar', null, 'Dengan daftar, kamu setuju sama syarat pemakaian dan kebijakan privasi.'], ['/akun', SESI_NAYA, null]] as const)('tautan hukum di %s membuka situsnya', async (alamat, sesi, kalimat) => {

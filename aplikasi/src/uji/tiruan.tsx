@@ -35,7 +35,7 @@ const berkas = {
   createSignedUrl: jest.fn(async (path: string) => ({ data: { signedUrl: `https://uji/${path}` }, error: null })),
 }
 export const adaSesiTersimpan = jest.fn(() => false)
-type Sesi = { user: { id: string; email: string } }
+type Sesi = { user: { id: string; email?: string; is_anonymous?: boolean } }
 let sesi: Sesi | null = null
 const pendengar = new Set<(peristiwa: string, s: Sesi | null) => void>()
 
@@ -45,6 +45,7 @@ export function aturSesi(s: Sesi | null) {
   pendengar.forEach((f) => f(s ? 'SIGNED_IN' : 'SIGNED_OUT', s))
 }
 export const SESI_NAYA: Sesi = { user: { id: 'naya', email: 'naya@contoh.id' } }
+export const SESI_TAMU: Sesi = { user: { id: 'tamu', is_anonymous: true } }
 
 export const supabase = {
   rpc: (nama: string, args: unknown = {}) => rantai(nama, args),
@@ -59,7 +60,7 @@ export const supabase = {
       void Promise.resolve().then(() => f('INITIAL_SESSION', sesi))
       return { data: { subscription: { unsubscribe: () => pendengar.delete(f) } } }
     }),
-    signUp: jest.fn(), signInWithPassword: jest.fn(), verifyOtp: jest.fn(), updateUser: jest.fn(),
+    signUp: jest.fn(), signInAnonymously: jest.fn(), refreshSession: jest.fn(), signInWithPassword: jest.fn(), verifyOtp: jest.fn(), updateUser: jest.fn(),
     resetPasswordForEmail: jest.fn(async () => ({ data: {}, error: null })),
     signOut: jest.fn(async () => { aturSesi(null); return { error: null } }),
     startAutoRefresh: jest.fn(), stopAutoRefresh: jest.fn(),

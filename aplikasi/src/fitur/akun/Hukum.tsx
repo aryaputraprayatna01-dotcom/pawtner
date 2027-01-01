@@ -8,11 +8,11 @@ const DAFTAR = [['Syarat pemakaian', 'syarat'], ['Kebijakan privasi', 'privasi']
 const situs = () => process.env.EXPO_PUBLIC_SITUS?.replace(/\/$/, '')
 const buka = (halaman: string) => { void openBrowserAsync(`${situs()}/${halaman}.html`) }
 
-/** Kalimat di bawah form daftar. */
-export function SetujuHukum() {
+/** Kalimat di bawah tombol yang membuka akun baru. */
+export function SetujuHukum({ dengan = 'daftar' }: { dengan?: string }) {
   if (!situs()) return null
   const tautan = ([nama, halaman]: (typeof DAFTAR)[number]) => <Teks role="link" suppressHighlighting={false} style={{ fontFamily: huruf.tebal, fontSize: 14, lineHeight: 20, color: warna.laut }} onPress={() => buka(halaman)}>{nama.toLowerCase()}</Teks>
-  return <Teks jenis="kecil" style={{ marginTop: 14, textAlign: 'center' }}>Dengan daftar, kamu setuju sama {tautan(DAFTAR[0])} dan {tautan(DAFTAR[1])}.</Teks>
+  return <Teks jenis="kecil" style={{ marginTop: 14, textAlign: 'center' }}>Dengan {dengan}, kamu setuju sama {tautan(DAFTAR[0])} dan {tautan(DAFTAR[1])}.</Teks>
 }
 
 /** Dua baris di layar Akun. */

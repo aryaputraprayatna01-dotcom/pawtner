@@ -2,6 +2,7 @@ import { router } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
+import { AjakAkun } from '@/fitur/akun/AjakAkun'
 import { hapusAkun, keluar, periksaTelepon } from '@/fitur/akun/aksi'
 import { BarisHukum } from '@/fitur/akun/Hukum'
 import { useProfil } from '@/fitur/akun/profil'
@@ -19,7 +20,7 @@ const WA = process.env.EXPO_PUBLIC_WHATSAPP
 
 export default function Akun() {
   const { sesi } = useSesi()
-  const id = sesi?.user.id ?? ''
+  const id = sesi?.user.id ?? '', tamu = sesi?.user.is_anonymous ?? false
   const kueri = useQueryClient()
   const profil = useProfil()
   const [telepon, setTelepon] = useState<string>()
@@ -42,7 +43,8 @@ export default function Akun() {
 
   return (
     <Halaman tab judul={profil.data?.nama ?? 'Akun'}>
-      <Teks jenis="redup" style={{ marginTop: -10, marginBottom: 22 }}>{sesi?.user.email}</Teks>
+      {!tamu && <Teks jenis="redup" style={{ marginTop: -10, marginBottom: 22 }}>{sesi?.user.email}</Teks>}
+      <AjakAkun teks="Kamu lagi pakai mode tamu. Anabul dan pesananmu cuma kesimpen di sini. Bikin akun biar nggak hilang." />
       <Isian label="Nomor HP" ket="Buat dihubungi petugas kalau ada apa-apa." value={telepon ?? profil.data?.telepon ?? ''} onChangeText={setTelepon} salah={salah} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
       {berubah && <Tombol label="Simpan nomor" jenis="tinta" onPress={() => { void simpanTelepon() }} sibuk={sibuk === 'telepon'} mati={salah !== undefined} />}
       <Galat teks={galat ?? (profil.isError ? pesanGalat(profil.error) : undefined)} />
@@ -50,13 +52,15 @@ export default function Akun() {
       <View style={{ gap: 12, marginTop: 12 }}>
         {profil.data?.peran === 'admin' && <Tombol label="Buka admin" jenis="tinta" onPress={() => router.push('/admin')} />}
         {WA && <Tombol label="Tanya lewat WhatsApp" jenis="garis" onPress={() => { void Linking.openURL(`https://wa.me/${WA}`) }} />}
-        <Tombol label="Keluar" jenis="garis" onPress={() => { void keluar().catch((e) => setGalat(pesanGalat(e))) }} />
+        {/* Tamu yang keluar tidak bisa masuk lagi, jadi keluarnya selalu lewat hapus data. */}
+        {tamu ? <Tombol label="Masuk ke akun lain" jenis="garis" onPress={() => setTanya(true)} />
+          : <Tombol label="Keluar" jenis="garis" onPress={() => { void keluar().catch((e) => setGalat(pesanGalat(e))) }} />}
         <BarisHukum />
-        <Tombol label="Hapus akun" jenis="teks" onPress={() => setTanya(true)} />
+        {!tamu && <Tombol label="Hapus akun" jenis="teks" onPress={() => setTanya(true)} />}
       </View>
-      <Lembar buka={tanya} tutup={() => setTanya(false)} judul="Yakin mau hapus akun?">
+      <Lembar buka={tanya} tutup={() => setTanya(false)} judul={tamu ? 'Keluar dari mode tamu?' : 'Yakin mau hapus akun?'}>
         <Teks>Data anabul, foto, dan catatan vaksinnya ikut kehapus. Nggak bisa dibalikin lagi.</Teks>
-        <Tombol label="Ya, hapus semuanya" onPress={() => { void jalankan('hapus', hapusAkun) }} sibuk={sibuk === 'hapus'} />
+        <Tombol label={tamu ? 'Ya, hapus dan keluar' : 'Ya, hapus semuanya'} onPress={() => { void jalankan('hapus', hapusAkun) }} sibuk={sibuk === 'hapus'} />
         <Tombol label="Nggak jadi" jenis="garis" onPress={() => setTanya(false)} />
       </Lembar>
     </Halaman>

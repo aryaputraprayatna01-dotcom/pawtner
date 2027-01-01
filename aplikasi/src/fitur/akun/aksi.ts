@@ -1,7 +1,7 @@
 import { lepasNotif } from '@/fitur/notif/data'
 import { supabase } from '@/lib/supabase'
 
-type Pendaftar = { nama: string; email: string; sandi: string }
+export type Pendaftar = { nama: string; email: string; sandi: string }
 const rapikan = (email: string) => email.trim().toLowerCase()
 /** Lempar galat dari Supabase, supaya pemanggil cukup pakai try/catch dan pesanGalat(). */
 const cek = ({ error }: { error: unknown }) => { if (error) throw error }
@@ -27,6 +27,21 @@ export async function daftar({ nama, email, sandi }: Pendaftar) {
 
 export async function masuk(email: string, sandi: string) {
   cek(await supabase.auth.signInWithPassword({ email: rapikan(email), password: sandi }))
+}
+
+/** Pengguna tanpa email. Datanya cuma bisa dibuka dari HP atau browser ini, sampai dia bikin akun. */
+export async function masukTamu() { cek(await supabase.auth.signInAnonymously({ options: { data: { nama: 'Tamu' } } })) }
+
+/** Tamu jadi akun biasa. Penggunanya tetap sama, jadi anabul dan pesanannya ikut. */
+export async function bikinAkun({ nama, email, sandi }: Pendaftar) {
+  const { data: { session } } = await supabase.auth.getSession()
+  if (!session) return
+  // Nama dulu: begitu emailnya terpasang, mengulang langkah itu ditolak server.
+  cek(await supabase.from('profil').update({ nama: nama.trim() }).eq('id', session.user.id))
+  const { data, error } = await supabase.auth.updateUser({ email: rapikan(email), password: sandi, data: { nama: nama.trim() } })
+  cek({ error })
+  if (data.user?.is_anonymous) throw { code: 'email_not_confirmed' }
+  await supabase.auth.refreshSession() // email dan nama di halaman bayar dibaca dari token
 }
 
 // scope local: tetap bisa keluar walau internet putus.
