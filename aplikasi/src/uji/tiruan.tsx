@@ -70,3 +70,9 @@ export function bersihkan() {
 
 export const tampil = (ui: ReactElement) =>
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } })}>{ui}</QueryClientProvider>)
+
+/** Hanya tanggalnya yang dibekukan. Pengatur waktu tetap jalan biasa. */
+export const bekukanTanggal = (iso: string) => jest.useFakeTimers({
+  now: new Date(iso),
+  doNotFake: ['hrtime', 'nextTick', 'performance', 'queueMicrotask', 'requestAnimationFrame', 'cancelAnimationFrame', 'requestIdleCallback', 'cancelIdleCallback', 'setImmediate', 'clearImmediate', 'setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
+})

@@ -1,0 +1,42 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import type { JenisHewan } from '@/fitur/anabul/vaksin'
+import { supabase } from '@/lib/supabase'
+
+export type Kamar = { id: string; nama: string; isi: string; harga_malam: number; foto: string | null }
+export type PesananBaru =
+  | { jenis: 'penitipan'; hewan: string; tipe: string; masuk: string; pulang: string; catatan: string }
+  | { jenis: 'grooming'; hewan: string; paket: string; slot: string; catatan: string }
+
+export const useKamar = (jenis: JenisHewan | undefined) => useQuery({
+  queryKey: ['kamar', jenis], enabled: jenis !== undefined,
+  queryFn: async () => {
+    const { data, error } = await supabase.from('tipe_kamar').select('id, nama, isi, harga_malam, foto').eq('jenis', jenis!).order('harga_malam', { ascending: false })
+    if (error) throw error
+    return data as Kamar[]
+  },
+})
+
+/** Sisa kamar per malam. */
+export const useKetersediaanKamar = (tipeId: string | undefined, dari: string, sampai: string) => useQuery({
+  queryKey: ['ketersediaan', 'kamar', tipeId, dari, sampai], enabled: tipeId !== undefined,
+  queryFn: async () => {
+    const { data, error } = await supabase.rpc('ketersediaan_kamar', { p_tipe: tipeId, p_dari: dari, p_sampai: sampai })
+    if (error) throw error
+    return data as { tanggal: string; sisa: number }[]
+  },
+})
+
+export function useBuatPesanan() {
+  const kueri = useQueryClient()
+  return useMutation({
+    mutationFn: async (b: PesananBaru) => {
+      const { data, error } = b.jenis === 'penitipan'
+        ? await supabase.rpc('buat_pesanan_penitipan', { p_hewan: b.hewan, p_tipe: b.tipe, p_masuk: b.masuk, p_pulang: b.pulang, p_catatan: b.catatan })
+        : await supabase.rpc('buat_pesanan_grooming', { p_hewan: b.hewan, p_paket: b.paket, p_slot: b.slot, p_catatan: b.catatan })
+      if (error) throw error
+      return data as { id: string }
+    },
+    // Berhasil atau gagal, sisa tempat di layar sudah basi.
+    onSettled: () => Promise.all([kueri.invalidateQueries({ queryKey: ['ketersediaan'] }), kueri.invalidateQueries({ queryKey: ['pesanan'] })]),
+  })
+}
