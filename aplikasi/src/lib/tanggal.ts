@@ -15,3 +15,21 @@ export function malamKe(masuk: string, pulang: string, hari: string) {
   if (hari < masuk || hari >= pulang) return null
   return { ke: selisihHari(masuk, hari) + 1, total: selisihHari(masuk, pulang) }
 }
+
+/** 29 Februari ditambah setahun jadi 28 Februari. */
+export function tambahTahun(tgl: string, n: number) {
+  const calon = `${Number(tgl.slice(0, 4)) + n}${tgl.slice(4)}`
+  return nyata(calon) ? calon : `${calon.slice(0, 8)}28`
+}
+const nyata = (tgl: string) => !Number.isNaN(Date.parse(tgl)) && new Date(Date.parse(tgl)).toISOString().startsWith(tgl)
+
+/** Isian tanggal 'DD/MM/YYYY': cukup ketik angka. */
+export const ketikTanggal = (t: string) => t.replace(/\D/g, '').slice(0, 8).replace(/^(\d{2})(\d)/, '$1/$2').replace(/^(\d{2}\/\d{2})(\d)/, '$1/$2')
+export const isianTanggal = (tgl: string) => tgl.split('-').reverse().join('/')
+export function bacaTanggal(t: string) {
+  if (!/^\d{2}\/\d{2}\/\d{4}$/.test(t)) return null
+  const tgl = isianTanggal(t.replaceAll('/', '-')).replaceAll('/', '-')
+  return nyata(tgl) ? tgl : null
+}
+/** 'Agu 2027' */
+export const bulanPendek = (tgl: string) => `${namaBulan(tgl).slice(0, 3)} ${tgl.slice(0, 4)}`

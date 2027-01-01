@@ -13,6 +13,9 @@ export const tolak = (ke: string, error: unknown) => { jawaban.set(ke, { data: n
 /** Isi tiap panggilan ke `ke`: args rpc, atau [metode, ...args] terakhir buat tabel. */
 export const terpanggil = (ke: string) => panggilan.filter((p) => p.ke === ke).map((p) => p.isi)
 
+/** Hanya panggilan yang menyimpan baris baru. */
+export const tersimpan = (ke: string) => (terpanggil(ke) as unknown[][][]).flatMap((c) => c.filter(([m]) => m === 'insert').map(([, isi]) => isi))
+
 const METODE = ['select', 'insert', 'update', 'delete', 'eq', 'is', 'in', 'order', 'limit', 'single', 'maybeSingle'] as const
 function rantai(ke: string, isi: unknown) {
   const catat: unknown[][] = []
@@ -28,7 +31,7 @@ function rantai(ke: string, isi: unknown) {
 const berkas = {
   list: jest.fn(async () => ({ data: [{ name: 'oyen.jpg' }], error: null })),
   remove: jest.fn(async () => ({ data: [], error: null })),
-  upload: jest.fn(async (path: string) => ({ data: { path }, error: null })),
+  upload: jest.fn(async (path: string, _isi: ArrayBuffer, _pilihan: object) => ({ data: { path }, error: null })),
   createSignedUrl: jest.fn(async (path: string) => ({ data: { signedUrl: `https://uji/${path}` }, error: null })),
 }
 type Sesi = { user: { id: string; email: string } }
@@ -66,4 +69,4 @@ export function bersihkan() {
 }
 
 export const tampil = (ui: ReactElement) =>
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })}>{ui}</QueryClientProvider>)
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { gcTime: Infinity } } })}>{ui}</QueryClientProvider>)

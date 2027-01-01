@@ -32,6 +32,17 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      "expo-font",
+      "expo-image",
+      "expo-sqlite",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pawtner butuh akses foto buat masang foto anabul dan buku vaksinnya.",
+          "cameraPermission": "Pawtner butuh kamera buat motret anabul dan buku vaksinnya.",
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {

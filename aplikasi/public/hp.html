@@ -21,6 +21,9 @@
   const hp = document.getElementById('hp'), jam = document.getElementById('jam')
   const ukur = () => { hp.style.zoom = Math.min(1, (innerHeight - 20) / 862, (innerWidth - 16) / 408) }
   const detak = () => { jam.textContent = new Date().toTimeString().slice(0, 5).replace(':', '.') }
+  // Di HP batang gulung tidak kelihatan, jadi di sini disembunyikan juga.
+  const app = document.querySelector('iframe')
+  app.addEventListener('load', () => { app.contentDocument.head.insertAdjacentHTML('beforeend', '<style>*{scrollbar-width:none}</style>') })
   addEventListener('resize', ukur); ukur(); detak(); setInterval(detak, 10000)
 </script>
 </body>
