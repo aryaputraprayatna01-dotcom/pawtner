@@ -1,11 +1,13 @@
 // Langkah bayar. Keputusan soal uang dan tempat ada di database, di sini cuma menyambungkan.
 import { bacaHasil, bacaJumlah, sha256, tanda, tandaSah, type Kabar } from './duitku.ts'
 
-const TAGIHAN = 'https://api-sandbox.duitku.com/api/merchant/createInvoice'
-const STATUS = 'https://sandbox.duitku.com/webapi/api/merchant/transactionStatus'
+const TAGIHAN = { uji: 'https://api-sandbox.duitku.com/api/merchant/createInvoice', asli: 'https://api-prod.duitku.com/api/merchant/createInvoice' }
+const STATUS = { uji: 'https://sandbox.duitku.com/webapi/api/merchant/transactionStatus', asli: 'https://passport.duitku.com/webapi/api/merchant/transactionStatus' }
 
 type Args = Record<string, unknown>
 export type Alat = {
+  /** true: uang sungguhan. */
+  asli: boolean
   merchant: string
   kunci: string
   /** Alamat fungsi duitku-kabar: penerima kabar, dan tempat singgah sebelum balik ke aplikasi. */
@@ -15,6 +17,12 @@ export type Alat = {
   server(fungsi: string, args: Args): Promise<any>
   /** Panggil fungsi database sebagai pelanggan yang meminta. */
   pelanggan(fungsi: string, args: Args): Promise<any>
+}
+/** Sengaja tanpa bawaan: proyek asli yang lupa diisi jadi menolak jalan, bukan menerima uang pura-pura. */
+export function bacaMode(v: string | undefined): boolean {
+  const mode = v?.trim()
+  if (mode !== 'uji' && mode !== 'asli') throw new Error('DUITKU_MODE harus uji atau asli')
+  return mode === 'asli'
 }
 type Jawaban = { galat?: string; halaman?: string; status?: string }
 
@@ -26,7 +34,7 @@ async function kirim(alat: Alat, url: string, badan: string, kepala: Record<stri
 /** Tanya Duitku, lalu terapkan jawabannya. Duitku memblokir yang bertanya beruntun, jadi database yang menentukan boleh tidaknya. */
 async function periksa(alat: Alat, order: string): Promise<string> {
   if (!(await alat.server('boleh_cek', { p_order: order }))) return 'tunggu'
-  const { kode, isi } = await kirim(alat, STATUS, JSON.stringify({ merchantCode: alat.merchant, merchantOrderId: order, signature: await tanda(alat.merchant + order, alat.kunci) }))
+  const { kode, isi } = await kirim(alat, alat.asli ? STATUS.asli : STATUS.uji, JSON.stringify({ merchantCode: alat.merchant, merchantOrderId: order, signature: await tanda(alat.merchant + order, alat.kunci) }))
   if (kode === 400 || kode === 404) return 'tunggu' // belum ada transaksinya di sana
   if (!isi.statusCode) throw new Error(`status Duitku ${kode}: ${isi.Message}`)
   return terapkan(alat, order, bacaHasil(isi.statusCode), isi.amount, null, isi.reference)
@@ -61,7 +69,7 @@ async function mulai(alat: Alat, pesanan: string, akun: { nama: string; email: s
     callbackUrl: alat.alamatKabar, returnUrl: `${alat.alamatKabar}?ke=${encodeURIComponent(kembali)}`, expiryPeriod: Math.floor(t.detik / 60),
   })
   const waktu = String(Date.now())
-  const { kode, isi } = await kirim(alat, TAGIHAN, badan, {
+  const { kode, isi } = await kirim(alat, alat.asli ? TAGIHAN.asli : TAGIHAN.uji, badan, {
     'x-duitku-merchantcode': alat.merchant, 'x-duitku-timestamp': waktu, 'x-duitku-signature-version': '2',
     'x-duitku-signature': await tanda(alat.merchant + waktu + (await sha256(badan)), alat.kunci),
   })
@@ -83,10 +91,10 @@ export async function layaniKabar(alat: Alat, k: Kabar): Promise<number> {
   }
 }
 
-/** Duitku mengembalikan pelanggan ke alamat web, lalu dari sana ke aplikasi. Null kalau tujuannya bukan Pawtner. */
-export function balikKe(url: URL): string | null {
+/** Duitku mengembalikan pelanggan ke alamat web, lalu dari sana ke aplikasi. Null kalau tujuannya bukan Pawtner. Expo Go dan localhost cuma buat uji. */
+export function balikKe(url: URL, asli: boolean): string | null {
   const ke = url.searchParams.get('ke') ?? ''
-  return /^(pawtner|exp):\/\/|^http:\/\/localhost:\d+\//.test(ke) ? ke : null
+  return (asli ? /^pawtner:\/\// : /^(pawtner|exp):\/\/|^http:\/\/localhost:\d+\//).test(ke) ? ke : null
 }
 
 /** Dipanggil terjadwal. Mencari uang yang masuk tapi kabarnya hilang. */

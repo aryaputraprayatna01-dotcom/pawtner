@@ -158,7 +158,7 @@ for (const n of ['oyen', 'kinta']) {
 // Alurnya kode yang sama dengan Edge Function. Yang palsu cuma Duitku-nya.
 const duitku = new DuitkuPalsu(`http://localhost:${PORT}/bayar-palsu`)
 const alat = (uid = ''): Alat => ({
-  merchant: duitku.merchant, kunci: duitku.kunci, alamatKabar: `http://localhost:${PORT}/balik`, ambil: duitku.ambil,
+  asli: false, merchant: duitku.merchant, kunci: duitku.kunci, alamatKabar: `http://localhost:${PORT}/balik`, ambil: duitku.ambil,
   server: (f, a) => sebagaiServer((t) => fungsi(t, f, a as Json)), pelanggan: (f, a) => sebagai(uid, (t) => fungsi(t, f, a as Json)),
 })
 const KODE_PALSU: Record<string, '00' | '02'> = { lunas: '00', gagal: '02' }

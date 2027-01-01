@@ -1,11 +1,11 @@
 import { beforeEach, expect, test } from 'vitest'
-import { balikKe, layaniBayar, layaniKabar, sapu, type Alat } from '../supabase/functions/_bersama/alur.ts'
+import { bacaMode, balikKe, layaniBayar, layaniKabar, sapu, type Alat } from '../supabase/functions/_bersama/alur.ts'
 import { bacaHasil, bacaJumlah, tandaSah } from '../supabase/functions/_bersama/duitku.ts'
 import { DuitkuPalsu } from './duitku-palsu'
 import { batalkan, bubu, dimas, lewatkanTahanan, naya, nginep, oyen, pesananSaya, satu, siapkanToko, u, type Baris } from './pembantu'
 
 let d: DuitkuPalsu
-const alat = (uid?: string): Alat => {
+const alat = (uid?: string, asli = false): Alat => {
   const rpc = async (f: 'sebagai' | 'sebagaiServer', nama: string, args: Record<string, unknown>) => {
     const sql = `select * from ${nama}(${Object.keys(args).map((k, i) => `${k} => $${i + 1}`).join(', ')})`
     const jalan = (t: { query: <T>(s: string, p: unknown[]) => Promise<{ rows: T[] }> }) => t.query<Baris>(sql, Object.values(args))
@@ -13,7 +13,7 @@ const alat = (uid?: string): Alat => {
   }
   const TUNGGAL = ['terapkan_pembayaran', 'boleh_cek']
   return {
-    merchant: d.merchant, kunci: d.kunci, alamatKabar: 'https://uji/kabar', ambil: d.ambil,
+    merchant: d.merchant, kunci: d.kunci, asli, alamatKabar: 'https://uji/kabar', ambil: d.ambil,
     server: async (n, a) => { const r = await rpc('sebagaiServer', n, a); return TUNGGAL.includes(n) ? r[0][n] : r },
     pelanggan: (n, a) => rpc('sebagai', n, a),
   }
@@ -38,9 +38,20 @@ test('kode status dan jumlah', () => {
   expect(['380000', '380000.00', '380000.50', '', '-5'].map(bacaJumlah)).toEqual([380_000, 380_000, null, null, null])
 })
 test('balik ke aplikasi: hanya ke alamat Pawtner', () => {
-  const ke = (v: string) => balikKe(new URL(`https://uji/kabar?ke=${encodeURIComponent(v)}&resultCode=00`))
+  const ke = (v: string, asli = false) => balikKe(new URL(`https://uji/kabar?ke=${encodeURIComponent(v)}&resultCode=00`), asli)
   for (const v of ['pawtner://pesanan/1', 'exp://172.20.10.4:8081/--/pesanan/1', 'http://localhost:8081/pesanan/1']) expect(ke(v)).toBe(v)
   for (const v of ['https://jahat.id', 'javascript:alert(1)', 'http://localhost.jahat.id/', '']) expect(ke(v)).toBeNull()
+  expect(ke('pawtner://pesanan/1', true)).toBe('pawtner://pesanan/1')
+  for (const v of ['exp://172.20.10.4:8081/--/pesanan/1', 'http://localhost:8081/pesanan/1']) expect(ke(v, true)).toBeNull() // cuma buat uji
+})
+test('mode uji dan asli memakai alamat Duitku yang beda, dan modenya wajib jelas', async () => {
+  const p = await nginep(naya, oyen, 18, 22), tuju = (asli: boolean) => { const url: string[] = []; const a = { ...alat(naya, asli), ambil: (async (x: string) => { url.push(new URL(x).host); return Response.json({}, { status: 500 }) }) as unknown as typeof fetch }; return { a, url } }
+  const uji = tuju(false), asli = tuju(true)
+  for (const { a } of [uji, asli]) await layaniBayar(a, { aksi: 'mulai', pesanan: p.id }, akun)
+  expect(uji.url).toEqual(['api-sandbox.duitku.com']); expect(asli.url).toEqual(['api-prod.duitku.com'])
+  uji.url.length = 0; asli.url.length = 0; await layaniBayar(asli.a, { aksi: 'cek', pesanan: p.id }, akun); await bukaPintu(); await layaniBayar(uji.a, { aksi: 'cek', pesanan: p.id }, akun)
+  expect(asli.url).toEqual(['passport.duitku.com']); expect(uji.url).toEqual(['sandbox.duitku.com'])
+  expect([bacaMode('asli'), bacaMode(' uji ')]).toEqual([true, false]); for (const v of [undefined, '', 'produksi', 'sandbox']) expect(() => bacaMode(v)).toThrow('DUITKU_MODE harus uji atau asli')
 })
 test('mulai: tagihan sesuai pesanan, dua kali ketuk satu halaman', async () => {
   const p = await nginep(naya, oyen, 18, 22), a = await bayar(naya, 'mulai', p.id), b = await bayar(naya, 'mulai', p.id)

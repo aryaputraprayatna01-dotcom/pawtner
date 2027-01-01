@@ -1,4 +1,4 @@
-import type { Alat } from './alur.ts'
+import { bacaMode, type Alat } from './alur.ts'
 
 declare const Deno: { env: { get(nama: string): string | undefined } }
 const wajib = (nama: string) => { const v = Deno.env.get(nama); if (!v) throw new Error(`${nama} belum diisi`); return v }
@@ -17,7 +17,7 @@ export function siapkanAlat(token = ''): Alat {
     return j
   }
   return {
-    merchant: wajib('DUITKU_MERCHANT_CODE').trim(), kunci: wajib('DUITKU_API_KEY').trim(), alamatKabar: `${wajib('SUPABASE_URL')}/functions/v1/duitku-kabar`, ambil: fetch,
+    asli: bacaMode(Deno.env.get('DUITKU_MODE')), merchant: wajib('DUITKU_MERCHANT_CODE').trim(), kunci: wajib('DUITKU_API_KEY').trim(), alamatKabar: `${wajib('SUPABASE_URL')}/functions/v1/duitku-kabar`, ambil: fetch,
     server: panggil(kunciPertama('SUPABASE_SECRET_KEYS'), ''),
     pelanggan: panggil(kunciPertama('SUPABASE_PUBLISHABLE_KEYS'), token),
   }
