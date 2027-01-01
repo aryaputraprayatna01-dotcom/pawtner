@@ -23,3 +23,11 @@ Cara buka: di `aplikasi/` jalankan `npx expo start`, lalu pindai QR-nya dari apl
 | 15 | Pakai lebih dari sejam, tutup, mode pesawat, buka lagi | "Internetnya putus" dan tombol Coba lagi, bukan layar masuk | belum | belum |
 | 16 | Matikan Wi-Fi tepat setelah memencet Booking | Paling lama 20 detik muncul pesan, dan pesanannya bisa dibuka setelah internet kembali | belum | belum |
 | 17 | Hapus akun | Keluar, dan email yang sama bisa daftar lagi | belum | belum |
+
+## Bayar (Duitku Sandbox)
+
+| # | Yang dicoba | Harusnya | Android | iPhone |
+|---|---|---|---|---|
+| 18 | Pesan grooming, bayar BCA VA lewat simulator | Balik ke Pawtner, tertulis "Udah pasti" | lolos, 1 Januari 2027, Infinix, laporan pemilik | belum |
+| 19 | Batal setelah lunas | Jumlah yang balik ditulis dulu, lalu "Udah dibatalin" | belum | belum |
+| 20 | Isi tujuan uang balik | Tertulis "Dikirim ke: ..." dan bisa diubah | belum | belum |
