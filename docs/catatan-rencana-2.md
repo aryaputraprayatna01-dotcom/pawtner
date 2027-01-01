@@ -39,3 +39,8 @@ Pemilik memilih Duitku. Kode Midtrans dihapus, ada di riwayat git sampai `76f5cc
 - Kabar memakai tanda tangan V2, yang menutup jumlah dan hasil. Karena itu tidak ditanyakan balik.
 - Cara bayar mengikuti yang dinyalakan di proyek Duitku.
 - Kunci di Supabase: `DUITKU_MERCHANT_CODE`, `DUITKU_API_KEY`. Setelah jalan, fungsi `midtrans-kabar` dan dua kunci `MIDTRANS_*` bisa dihapus.
+
+### Terbukti di Sandbox asli (1 Januari 2027)
+
+Lewat API, bukan dari HP: tagihan dibuat, BNI VA dibayar lewat simulator Duitku, kabarnya masuk sendiri dan pesanan jadi pasti (metode `I1`). Batal 100%, refund tercatat manual, tujuan tersimpan, akun tertahan sampai refund selesai. Kabar palsu 403. Jadwal `sapu` jalan.
+Belum: bayar dari aplikasi di HP, balik otomatis ke aplikasi, QRIS dan e-wallet, kedaluwarsa nyata.
