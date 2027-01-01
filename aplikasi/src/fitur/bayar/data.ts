@@ -69,7 +69,8 @@ export function useBatalkanLunas() {
   const kueri = useQueryClient()
   return useMutation({
     mutationFn: async ({ id, persen }: { id: string; persen: number }) => { const { error } = await supabase.rpc('batalkan_pesanan', { p_pesanan: id, p_persen: persen }); if (error) throw error },
-    onSettled: () => Promise.all([segarkan(kueri), kueri.invalidateQueries({ queryKey: ['hitung-refund'] })]),
+    onError: () => kueri.invalidateQueries({ queryKey: ['hitung-refund'] }), // angkanya mungkin sudah berubah
+    onSettled: () => segarkan(kueri),
   })
 }
 

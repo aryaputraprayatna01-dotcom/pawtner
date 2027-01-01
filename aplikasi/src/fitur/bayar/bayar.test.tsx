@@ -61,6 +61,7 @@ test('batal: angkanya ditulis dulu, baru setuju', async () => {
   jawab('pesanan_saya', [lunas]); jawab('hitung_refund', [{ persen: 50, jumlah: 190000 }]); await tampil(<RincianPesanan />); await tekan('Batalin')
   expect(await teks('Balik Rp190.000 (50%)')).toBeOnTheScreen(); expect(terpanggil('batalkan_pesanan')).toEqual([])
   await tekan('Ya, batalin'); await waitFor(() => expect(terpanggil('batalkan_pesanan')).toEqual([{ p_pesanan: 'p1', p_persen: 50 }]))
+  await waitFor(() => expect(terpanggil('pesanan_saya')).toHaveLength(2)); expect(terpanggil('hitung_refund')).toHaveLength(1)
 })
 test('batal yang uangnya tidak balik', async () => {
   jawab('pesanan_saya', [lunas]); jawab('hitung_refund', [{ persen: 0, jumlah: 0 }]); await tampil(<RincianPesanan />); await tekan('Batalin')
