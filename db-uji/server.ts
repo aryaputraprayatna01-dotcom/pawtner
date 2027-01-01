@@ -22,11 +22,13 @@ const nama = (s: string) => { if (!/^\w+$/.test(s)) throw new Galat(400, { messa
 
 // ---------- Login ----------
 const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
-async function sesi(email: string) {
-  const { rows: [u] } = await db.query<Json>('select id, email, raw_user_meta_data as user_metadata from auth.users where email = $1', [email])
+/** kunci: email, atau id buat tamu yang belum punya email. */
+async function sesi(kunci: string) {
+  const { rows: [u] } = await db.query<Json>('select id, email, email is null as is_anonymous, raw_user_meta_data as user_metadata from auth.users where email = $1 or id::text = $1', [kunci])
+  if (!u) throw new Galat(403, { code: 'user_not_found', message: 'User not found' })
   const exp = Math.floor(Date.now() / 1000) + 3600 * 24
   const user = { ...u, aud: 'authenticated', role: 'authenticated', app_metadata: {}, created_at: new Date().toISOString() }
-  return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: u.id, email, exp, role: 'authenticated' })}.uji`, token_type: 'bearer', expires_in: 3600 * 24, expires_at: exp, refresh_token: `uji:${email}`, user }
+  return { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: u.id, email: u.email, exp, role: 'authenticated' })}.uji`, token_type: 'bearer', expires_in: 3600 * 24, expires_at: exp, refresh_token: `uji:${u.id}`, user }
 }
 const dariToken = (q: IncomingMessage): { sub?: string; email?: string } => {
   try { return JSON.parse(Buffer.from((q.headers.authorization ?? '').split('.')[1], 'base64url').toString()) } catch { return {} }
@@ -35,6 +37,10 @@ const KODE = '123456' // kode lupa sandi, selalu sama
 
 async function login(jalur: string, url: URL, isi: Json, q: IncomingMessage) {
   const email = String(isi.email ?? '')
+  if (jalur === 'signup' && !email) { // tamu
+    const { rows: [u] } = await db.query<{ id: string }>('insert into auth.users (raw_user_meta_data) values ($1) returning id', [isi.data ?? {}])
+    return sesi(u.id)
+  }
   if (jalur === 'signup') {
     if (sandi.has(email)) throw new Galat(422, { code: 'user_already_exists', message: 'User already registered' })
     await db.query('insert into auth.users (email, raw_user_meta_data) values ($1, $2)', [email, isi.data ?? {}])
@@ -43,9 +49,7 @@ async function login(jalur: string, url: URL, isi: Json, q: IncomingMessage) {
   }
   if (jalur === 'token') {
     if (url.searchParams.get('grant_type') === 'refresh_token') {
-      const e = String(isi.refresh_token).replace(/^uji:/, '')
-      if (!sandi.has(e)) throw new Galat(400, { code: 'refresh_token_not_found', message: 'Invalid Refresh Token' })
-      return sesi(e)
+      return sesi(String(isi.refresh_token).replace(/^uji:/, '')).catch(() => { throw new Galat(400, { code: 'refresh_token_not_found', message: 'Invalid Refresh Token' }) })
     }
     if (!sandi.has(email) || sandi.get(email) !== isi.password) throw new Galat(400, { code: 'invalid_credentials', message: 'Invalid login credentials' })
     return sesi(email)
@@ -55,10 +59,11 @@ async function login(jalur: string, url: URL, isi: Json, q: IncomingMessage) {
     return sesi(email)
   }
   if (jalur === 'user') {
-    const e = dariToken(q).email ?? ''
-    if (!sandi.has(e)) throw new Galat(403, { code: 'user_not_found', message: 'User not found' })
-    if (isi.password) sandi.set(e, String(isi.password))
-    return (await sesi(e)).user
+    const id = dariToken(q).sub ?? '', lama = (await sesi(id)).user as { email?: string }
+    if (email && sandi.has(email)) throw new Galat(422, { code: 'email_exists', message: 'A user with this email address has already been registered' })
+    await db.query('update auth.users set email = coalesce($2, email), raw_user_meta_data = raw_user_meta_data || $3 where id = $1', [id, email || null, isi.data ?? {}])
+    if (isi.password) sandi.set(email || lama.email!, String(isi.password))
+    return (await sesi(id)).user
   }
   return {} // recover, logout
 }

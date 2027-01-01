@@ -64,8 +64,9 @@ export async function layaniBayar(alat: Alat, minta: Args, akun: { nama: string;
 async function mulai(alat: Alat, pesanan: string, akun: { nama: string; email: string }, kembali: string): Promise<string> {
   const [t] = await alat.pelanggan('mulai_bayar', { p_pesanan: pesanan })
   if (t.halaman) return t.halaman
+  // shortcut: email tamu dikosongkan ke example.com karena Duitku mewajibkannya, minta email aslinya sebelum menerima uang sungguhan.
   const badan = JSON.stringify({
-    paymentAmount: t.jumlah, merchantOrderId: t.order_id, productDetails: 'Pesanan Pawtner', email: akun.email, customerVaName: akun.nama.slice(0, 20),
+    paymentAmount: t.jumlah, merchantOrderId: t.order_id, productDetails: 'Pesanan Pawtner', email: akun.email || 'tamu@example.com', customerVaName: akun.nama.slice(0, 20),
     callbackUrl: alat.alamatKabar, returnUrl: `${alat.alamatKabar}?ke=${encodeURIComponent(kembali)}`, expiryPeriod: Math.floor(t.detik / 60),
   })
   const waktu = String(Date.now())

@@ -58,6 +58,11 @@ test('mulai: tagihan sesuai pesanan, dua kali ketuk satu halaman', async () => {
   expect(a.halaman).toMatch(/^http/); expect(b).toEqual(a); expect(d.panggilan).toHaveLength(1)
   expect(d.transaksi.get(await order())).toEqual({ jumlah: 380_000, kode: '01', kabar: 'https://uji/kabar', kembali: 'https://uji/kabar?ke=pawtner%3A%2F%2Fpesanan%2F1', menit: 14 })
 })
+test('tamu tidak punya email: Duitku tetap dikirimi alamat yang sah', async () => {
+  const p = await nginep(naya, oyen, 18, 22), email: string[] = []
+  const a = { ...alat(naya), ambil: (async (url: string, isi: RequestInit) => { email.push(JSON.parse(String(isi.body)).email); return d.ambil(url, isi) }) as typeof fetch }
+  expect((await layaniBayar(a, { aksi: 'mulai', pesanan: p.id }, { nama: 'Tamu', email: '' })).halaman).toBeDefined(); expect(email).toEqual(['tamu@example.com'])
+})
 test('Duitku mati waktu mulai: galat biasa, lalu bisa diulang', async () => {
   const p = await nginep(naya, oyen, 18, 22); d.mati = true; expect(await bayar(naya, 'mulai', p.id)).toEqual({ galat: 'BAYAR_GANGGUAN' })
   d.mati = false; expect((await bayar(naya, 'mulai', p.id)).halaman).toBeDefined()
