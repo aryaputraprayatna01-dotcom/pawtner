@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.expo/
+dist/
+*.log
+.superpowers/
+supabase/.temp/
+supabase/.branches/
