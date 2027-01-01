@@ -4,7 +4,7 @@ export type Kabar = {
   transaction_status: string; fraud_status?: string; payment_type: string; transaction_id: string
 }
 
-/** SHA512(order_id + status_code + gross_amount + kunci). */
+/** SHA512(order_id + status_code + gross_amount + Signature Secret Key). */
 export async function tandaSah(k: Kabar, kunci: string): Promise<boolean> {
   const isi = new TextEncoder().encode(`${k.order_id}${k.status_code}${k.gross_amount}${kunci}`)
   const benar = [...new Uint8Array(await crypto.subtle.digest('SHA-512', isi))].map((b) => b.toString(16).padStart(2, '0')).join('')

@@ -42,7 +42,7 @@ const alat = (uid?: string): Alat => {
     return (f === 'sebagai' ? await u.sebagai(uid!, jalan as never) as { rows: Baris[] } : await u.sebagaiServer(jalan as never) as { rows: Baris[] }).rows
   }
   return {
-    kunci: KUNCI, ambil: m.ambil,
+    kunci: KUNCI, kunciTanda: m.kunciTanda, ambil: m.ambil,
     server: async (n, a) => { const r = await rpc('sebagaiServer', n, a); return n === 'terapkan_pembayaran' ? r[0].terapkan_pembayaran : r },
     pelanggan: (n, a) => rpc('sebagai', n, a),
   }

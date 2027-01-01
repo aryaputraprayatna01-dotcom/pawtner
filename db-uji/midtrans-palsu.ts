@@ -5,6 +5,7 @@ import type { Kabar } from '../supabase/functions/_bersama/midtrans.ts'
 type Transaksi = { jumlah: number; status: string | null; kembali?: string }
 export class MidtransPalsu {
   kunci: string; dasar: string
+  kunciTanda = 'kunci-tanda-uji' // Midtrans menandatangani kabar dengan kunci yang beda dari Server Key
   transaksi = new Map<string, Transaksi>()
   panggilan: string[] = []
   refund: { order: string; jumlah: number; kunci: string }[] = []
@@ -15,7 +16,7 @@ export class MidtransPalsu {
   ubah(order: string, status: string) { this.transaksi.get(order)!.status = status }
   kabar(order: string, status = this.transaksi.get(order)?.status ?? 'pending'): Kabar {
     const k = { order_id: order, status_code: '200', gross_amount: `${this.transaksi.get(order)!.jumlah}.00`, transaction_status: status, payment_type: 'qris', transaction_id: `trx-${order}` }
-    return { ...k, signature_key: createHash('sha512').update(k.order_id + k.status_code + k.gross_amount + this.kunci).digest('hex') }
+    return { ...k, signature_key: createHash('sha512').update(k.order_id + k.status_code + k.gross_amount + this.kunciTanda).digest('hex') }
   }
 
   ambil = (async (url: string, isi: RequestInit = {}) => {

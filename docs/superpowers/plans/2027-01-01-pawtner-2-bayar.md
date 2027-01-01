@@ -44,7 +44,7 @@
 ## Yang harus disiapkan pemilik (mulai Task 5)
 
 - Akun [Midtrans](https://midtrans.com), pindah ke mode **Sandbox**. Kirim dokumen untuk uang sungguhan boleh menyusul.
-- Salin **Server Key** Sandbox ke Supabase: Edge Functions, Secrets, nama `MIDTRANS_SERVER_KEY`.
+- Salin **Server Key** Sandbox ke Supabase: Edge Functions, Secrets, nama `MIDTRANS_SERVER_KEY`. Salin juga **Signature Secret Key**, nama `MIDTRANS_SIGNATURE_KEY`.
 
 ---
 

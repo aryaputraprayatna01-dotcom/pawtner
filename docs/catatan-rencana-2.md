@@ -22,3 +22,4 @@ Diuji: 99 uji database dan Midtrans palsu, 104 uji layar, paket Android jadi, 40
 - Pesanan yang dikonfirmasi manual, dibatalkan, lalu dibayar: kabarnya gagal terus. Baru mungkin setelah ada admin (Rencana 4).
 - Pemilik belum diberi tahu kalau ada refund `manual`. Masuk Rencana 4. Sementara ini lihat tabel `refund`.
 - Nomor HP pelanggan boleh kosong, padahal dipakai untuk refund `manual`.
+- Tanda tangan kabar diperiksa dengan Signature Secret Key, bukan Server Key. Ketahuan waktu menyambung, dari dokumen Midtrans.

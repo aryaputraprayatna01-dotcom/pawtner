@@ -6,7 +6,10 @@ const API = 'https://api.sandbox.midtrans.com/v2'
 
 type Args = Record<string, unknown>
 export type Alat = {
+  /** Server Key: buat memanggil Midtrans. */
   kunci: string
+  /** Signature Secret Key: buat memeriksa kabar dari Midtrans. */
+  kunciTanda: string
   ambil: typeof fetch
   /** Panggil fungsi database sebagai server. */
   server(fungsi: string, args: Args): Promise<any>
@@ -92,7 +95,7 @@ async function mulai(alat: Alat, pesanan: string, akun: { nama: string; email: s
 
 /** Kabar dari Midtrans. Mengembalikan kode HTTP: 500 berarti tolong kirim lagi. */
 export async function layaniKabar(alat: Alat, kabar: Kabar | null): Promise<number> {
-  if (!kabar || !(await tandaSah(kabar, alat.kunci))) return 403
+  if (!kabar || !(await tandaSah(kabar, alat.kunciTanda))) return 403
   try {
     const status = await periksa(alat, kabar.order_id)
     if (['tunggu', 'gagal'].includes(status)) return 200

@@ -152,7 +152,7 @@ for (const n of ['oyen', 'kinta']) {
 // Alurnya kode yang sama dengan Edge Function. Yang palsu cuma Midtrans-nya.
 const midtrans = new MidtransPalsu('kunci-uji', `http://localhost:${PORT}/bayar-palsu`)
 const alat = (uid = ''): Alat => ({
-  kunci: midtrans.kunci, ambil: midtrans.ambil,
+  kunci: midtrans.kunci, kunciTanda: midtrans.kunciTanda, ambil: midtrans.ambil,
   server: (f, a) => sebagaiServer((t) => fungsi(t, f, a as Json)), pelanggan: (f, a) => sebagai(uid, (t) => fungsi(t, f, a as Json)),
 })
 async function halamanPalsu([order, aksi]: string[], q: IncomingMessage) {
