@@ -15,7 +15,9 @@
 | Hal | Keputusan | Alasan |
 |---|---|---|
 | Penyedia | Midtrans | Usaha perorangan bisa daftar dengan KTP. Pusat bantuan Xendit menyebut perorangan belum didukung |
-| Cara bayar | GoPay dan QRIS saja | Keduanya bisa direfund lewat API. Transfer bank tidak ada di daftar refund Midtrans, jadi harus manual dan perlu nomor rekening pelanggan |
+| Cara bayar | GoPay dan QRIS saja | Keduanya bisa direfund lewat API, dengan batas waktu (baris di bawah). Transfer bank tidak ada di daftar refund Midtrans, jadi harus manual dan perlu nomor rekening pelanggan |
+| Refund lewat batas waktu | Dikerjakan manual oleh pemilik, status `manual` | Menurut dokumen Midtrans, QRIS yang dibayar dari aplikasi lain cuma bisa direfund 7 hari, GoPay 45 hari. Nginep bisa dipesan 90 hari ke depan, jadi kasus ini pasti terjadi |
+| Pawtner yang membatalkan (100%) | Rencana 4 | Tombolnya ada di admin web |
 | Notifikasi HP | Ditunda ke Rencana 5 | Perlu aplikasi yang dibangun sendiri, bukan Expo Go |
 | Uang sungguhan | Tidak di rencana ini | Semua memakai Sandbox. Kunci Production baru dipasang di Rencana 5 |
 
@@ -37,6 +39,7 @@
 3. Kabar palsu, atau jumlahnya tidak sama dengan total: ditolak, pesanan tidak berubah. (Task 1, 3)
 4. Kabar Midtrans tidak pernah sampai: aplikasi bertanya sendiri ke server saat pelanggan kembali. (Task 3, 4)
 5. Batal ditekan dua kali, atau persen refund berubah selagi layar terbuka: refund sekali, pelanggan menyetujui angka terbaru. (Task 2)
+6. Midtrans menolak refund karena lewat batas waktu: tercatat `manual`, pelanggan diberi tahu, uangnya tidak dianggap sudah balik. (Task 2, 3, 4)
 
 ## Yang harus disiapkan pemilik (mulai Task 5)
 
@@ -54,7 +57,7 @@
 pembayaran(id uuid pk, pesanan_id uuid → pesanan, order_id text unique, jumlah int, status text, metode text, transaksi_id text, halaman text, dibayar_pada timestamptz, dibuat_pada)
   status: 'menunggu' | 'lunas' | 'gagal'
 refund(id uuid pk, pesanan_id uuid unique → pesanan, jumlah int, persen int, alasan text, status text default 'menunggu', dibuat_pada, selesai_pada)
-  status: 'menunggu' | 'selesai' | 'gagal'
+  status: 'menunggu' | 'selesai' | 'manual'
 mulai_bayar(p_pesanan uuid) returns table (order_id text, jumlah int, detik int, halaman text)   -- authenticated, pemiliknya
 simpan_halaman_bayar(p_order text, p_halaman text) returns void                                    -- service_role
 terapkan_pembayaran(p_order text, p_hasil text, p_jumlah int, p_metode text, p_transaksi text) returns text  -- service_role
@@ -90,7 +93,7 @@ aturan_refund(jenis text, lebih_dari_jam int, persen int, pk (jenis, lebih_dari_
 hitung_refund(p_pesanan uuid) returns table (persen int, jumlah int)           -- authenticated, pemiliknya
 batalkan_pesanan(p_pesanan uuid, p_persen int) returns int                       -- jumlah refund
 ganti_jadwal(p_pesanan uuid, p_slot uuid, p_masuk date) returns pesanan
-selesaikan_refund(p_pesanan uuid, p_berhasil boolean) returns void               -- service_role
+selesaikan_refund(p_pesanan uuid, p_status text) returns void                    -- service_role, 'selesai' | 'manual'
 ```
 Waktu mulai penitipan: `masuk` jam 00.00 WIB. Galat baru: `PERSEN_BERUBAH`, `SUDAH_PERNAH_GANTI`, `TERLALU_MEPET`. Kolom baru `pesanan.sudah_ganti boolean default false`.
 
@@ -102,6 +105,8 @@ Waktu mulai penitipan: `masuk` jam 00.00 WIB. Galat baru: `PERSEN_BERUBAH`, `SUD
   - `p_persen` tidak sama dengan hitungan sekarang → `PERSEN_BERUBAH`, tidak ada yang batal.
   - Batal dua kali → `TIDAK_BISA_BATAL`, satu baris `refund`. Refund 0% tidak membuat baris `refund`.
   - Pesanan `berjalan` → `TIDAK_BISA_BATAL`.
+  - `selesaikan_refund` `'manual'` lalu `'selesai'` → `selesai`; `'selesai'` lalu `'manual'` → tetap `selesai`.
+  - `hapus_akun` selagi refund belum `selesai` → `MASIH_ADA_PESANAN`, supaya pelanggannya masih bisa dihubungi.
   - Ganti jadwal: lama nginep dan total tetap; slot atau kamar penuh ditolak; kedua kali → `SUDAH_PERNAH_GANTI`; kurang dari 24 jam → `TERLALU_MEPET`; vaksin habis sebelum tanggal pulang baru → `VAKSIN_KURANG`.
 - [ ] **Step 2:** Expected: FAIL. **Step 3:** tulis migrasi. **Step 4:** Expected: PASS semua. **Step 5: Commit** `batal, refund, dan ganti jadwal`.
 
@@ -124,19 +129,19 @@ export function isiSnap(o: { order_id: string; jumlah: number; detik: number; na
 - [ ] **Step 2:** Expected: FAIL. **Step 3:** tulis modul dan dua fungsi.
   - `midtrans-kabar`: tanda salah → 403. Setelah tanda sah, tanyakan ulang `GET /v2/{order_id}/status` dan pakai jawaban itu. Galat sementara → 500 supaya Midtrans mengulang. Order tidak dikenal → 200.
   - `bayar` `cek`: kalau `pembayaran.status = 'menunggu'`, tanya Midtrans lalu `terapkan_pembayaran`.
-  - `bayar` `refund`: `POST /v2/{order_id}/refund` dengan `refund_key` = id refund, jadi aman diulang. Dipanggil juga otomatis setelah `'direfund'`.
+  - `bayar` `refund`: `POST /v2/{order_id}/refund` dengan `refund_key` = id refund, jadi aman diulang. Jawaban berhasil → `'selesai'`. Ditolak Midtrans (4xx) → `'manual'`. Putus atau 5xx → tetap `menunggu` dan boleh diulang. Dipanggil juga otomatis setelah `'direfund'`.
 - [ ] **Step 4:** Expected: PASS. **Step 5: Commit** `edge function midtrans`.
 
 ### Task 4: Layar bayar dan batal
 
 **Files:** Create `aplikasi/src/fitur/bayar/{data.ts,Bayar.tsx,Batal.tsx,bayar.test.tsx}`, `aplikasi/src/app/(pelanggan)/ganti-jadwal.tsx`. Modify `pesanan/[id].tsx`, `lib/galat.ts`.
 
-- [ ] **Step 1: Uji yang gagal.** Bayar membuka `halaman` lewat `WebBrowser.openAuthSessionAsync`; kembali dari halaman memanggil `cek` dan memuat ulang pesanan, apa pun cara menutupnya; masih `menunggu` setelah kembali → "Pembayarannya belum masuk. Kalau udah bayar, tunggu sebentar, ya."; internet putus saat `mulai` → Bayar bisa ditekan lagi; pesanan lunas menampilkan tombol Ganti jadwal dan Batalin; lembar batal menulis "Balik Rp190.000 (50%)" sebelum tombol setuju; `PERSEN_BERUBAH` menampilkan angka baru dan tidak membatalkan; refund `menunggu` → "Uangnya lagi kami balikin."
+- [ ] **Step 1: Uji yang gagal.** Bayar membuka `halaman` lewat `WebBrowser.openAuthSessionAsync`; kembali dari halaman memanggil `cek` dan memuat ulang pesanan, apa pun cara menutupnya; masih `menunggu` setelah kembali → "Pembayarannya belum masuk. Kalau udah bayar, tunggu sebentar, ya."; internet putus saat `mulai` → Bayar bisa ditekan lagi; pesanan lunas menampilkan tombol Ganti jadwal dan Batalin; lembar batal menulis "Balik Rp190.000 (50%)" sebelum tombol setuju; `PERSEN_BERUBAH` menampilkan angka baru dan tidak membatalkan; refund `menunggu` → "Uangnya lagi kami balikin."; refund `manual` → "Uangnya kami transfer langsung. Nanti kami hubungi kamu."
 - [ ] **Step 2:** Expected: FAIL. **Step 3:** tulis layar, hapus teks "Bayar dari aplikasi lagi kami siapin." **Step 4:** `uji`, `cek`, `lint` bersih, lalu coba di jendela HP dengan halaman bayar palsu. **Step 5: Commit** `bayar, batal, ganti jadwal`.
 
 ### Task 5: Sambung ke Midtrans Sandbox
 
-- [ ] **Step 1: Langkah pemilik** (lihat atas).
+- [ ] **Step 1: Langkah pemilik** (lihat atas). Cocokkan nama `other_qris` dengan akun Sandbox. Nama ini belum terbukti dari dokumen yang dibaca.
 - [ ] **Step 2:** Setelah pemilik setuju, kirim dua migrasi dan dua fungsi ke proyek uji. Isi Notification URL di Midtrans: `https://rbuxdqxivgljmmwdymqb.supabase.co/functions/v1/midtrans-kabar`.
 - [ ] **Step 3: Uji nyata di Sandbox**, catat di `docs/uji-bayar.md`: bayar QRIS dan GoPay lewat simulator, biarkan kedaluwarsa, tutup halaman di tengah jalan, kirim kabar dengan tanda palsu (harus 403), batal 100% dan 50% sampai refund tercatat di Midtrans.
 - [ ] **Step 4: Commit** `uji bayar sandbox`.
