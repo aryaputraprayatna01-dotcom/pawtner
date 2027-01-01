@@ -1,0 +1,58 @@
+// Postgres di dalam Node, ditambah tiruan kecil bagian Supabase yang dipakai migrasi.
+import { PGlite, type Transaction } from '@electric-sql/pglite'
+import { readdirSync, readFileSync } from 'node:fs'
+
+const MIGRASI = new URL('../supabase/migrations/', import.meta.url)
+
+const TIRUAN = `
+create role anon nologin; create role authenticated nologin;
+create schema auth; create schema storage;
+create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, raw_user_meta_data jsonb not null default '{}');
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+create table storage.buckets (id text primary key, name text, public boolean default false);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
+alter table storage.objects enable row level security;
+create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:cardinality(string_to_array(name, '/')) - 1] $$;
+grant usage on schema auth, storage, public to anon, authenticated;
+grant select, insert, update, delete on storage.objects to authenticated;
+`
+
+export type Uji = {
+  db: PGlite
+  buatAkun(email: string, nama?: string): Promise<string>
+  /** Jalankan sebagai pelanggan yang sudah masuk: role authenticated dan auth.uid() terisi. */
+  sebagai<T>(uid: string, f: (tx: Transaction) => Promise<T>): Promise<T>
+  /** Pesan galat, atau 'LOLOS' kalau berhasil. */
+  galat(p: Promise<unknown>): Promise<string>
+}
+
+let induk: Promise<PGlite> | undefined
+
+async function buatInduk() {
+  const db = new PGlite()
+  await db.exec(TIRUAN)
+  for (const nama of readdirSync(MIGRASI).filter((n) => n.endsWith('.sql')).sort()) {
+    await db.exec(readFileSync(new URL(nama, MIGRASI), 'utf8'))
+  }
+  return db
+}
+
+/** Database baru yang bersih untuk tiap uji. Migrasi cuma dijalankan sekali per berkas. */
+export async function siapkan(): Promise<Uji> {
+  induk ??= buatInduk()
+  const db = (await (await induk).clone()) as PGlite
+  return {
+    db,
+    async buatAkun(email, nama = 'Uji') {
+      const r = await db.query<{ id: string }>('insert into auth.users (email, raw_user_meta_data) values ($1, $2) returning id', [email, { nama }])
+      return r.rows[0].id
+    },
+    sebagai: (uid, f) =>
+      db.transaction(async (tx) => {
+        await tx.query(`select set_config('request.jwt.claim.sub', $1, true)`, [uid])
+        await tx.exec('set local role authenticated')
+        return f(tx)
+      }),
+    galat: (p) => p.then(() => 'LOLOS', (e: Error) => e.message),
+  }
+}
