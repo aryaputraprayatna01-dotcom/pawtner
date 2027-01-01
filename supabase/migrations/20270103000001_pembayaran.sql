@@ -123,3 +123,21 @@ begin
 end $$;
 revoke execute on function public.terapkan_pembayaran(text, text, int, text, text) from public, anon, authenticated;
 grant execute on function public.terapkan_pembayaran(text, text, int, text, text) to service_role;
+
+-- Dipakai Edge Function untuk memastikan pesanan ini memang milik yang meminta.
+create function public.tagihan_saya(p_pesanan uuid) returns table (order_id text, status text) language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.pesanan where id = p_pesanan and pelanggan_id = auth.uid()) then raise exception 'ORDER_TIDAK_ADA'; end if;
+  return query select b.order_id, b.status from public.pembayaran b where b.pesanan_id = p_pesanan;
+end $$;
+revoke execute on function public.tagihan_saya(uuid) from public, anon;
+grant execute on function public.tagihan_saya(uuid) to authenticated;
+
+-- Dicari lewat pesanan atau lewat nomor tagihan. order_id kosong kalau pesanannya lunas tanpa Midtrans.
+create function public.data_refund(p_pesanan uuid, p_order text)
+returns table (id uuid, pesanan_id uuid, order_id text, jumlah int, alasan text, status text) language sql stable security definer set search_path = '' as $$
+  select r.id, r.pesanan_id, b.order_id, r.jumlah, r.alasan, r.status from public.refund r
+  left join public.pembayaran b on b.pesanan_id = r.pesanan_id and b.status = 'lunas'
+  where r.pesanan_id = p_pesanan or b.order_id = p_order $$;
+revoke execute on function public.data_refund(uuid, text) from public, anon, authenticated;
+grant execute on function public.data_refund(uuid, text) to service_role;

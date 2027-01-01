@@ -456,6 +456,9 @@
     }
   },
 
+  // Midtrans tidak punya token pengguna. Yang diperiksa tanda tangannya, di dalam fungsi.
+  "functions": { "midtrans-kabar": { "verify_jwt": false } },
+
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
