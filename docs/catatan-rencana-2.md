@@ -29,3 +29,13 @@ Diuji: 99 uji database dan Midtrans palsu, 104 uji layar, paket Android jadi, 40
 Terkirim lewat dasbor: tiga migrasi (sidik sama dengan yang diuji), fungsi `bayar`, `midtrans-kabar`, `sapu` (bentuk kecil dari `rolldown --minify`), dan jadwal `sapu-bayar` tiap 5 menit. Migrasi 20270103* tidak boleh diubah lagi.
 Terbukti di server: kabar palsu 403, `bayar` tanpa login 401, token pelanggan diterima. Belum: Snap menjawab 403, menunggu izin Server Key dibetulkan pemilik.
 Akun Midtrans-nya dipakai bareng proyek lain ("coffe shop"): jangan Regenerate kunci dan jangan ubah Notification URL-nya.
+
+## Pindah ke Duitku (1 Januari 2027)
+
+Pemilik memilih Duitku. Kode Midtrans dihapus, ada di riwayat git sampai `76f5cc3`. Bagian Midtrans di rencana dan catatan di atas tidak berlaku lagi.
+
+- Dokumen Duitku tidak menyebut refund, jadi semua refund langsung `manual`. Pelanggan mengisi tujuannya (`refund.tujuan`). Pemilik mentransfer, lalu menandai `selesai`: `select public.selesaikan_refund('ID_PESANAN', 'selesai');` di SQL Editor, sampai ada admin.
+- Duitku memblokir yang sering menanyakan status. `boleh_cek` membatasi sekali per 15 detik per tagihan, `sapu` sekali per 15 menit. Aplikasi memantau database, bukan Duitku.
+- Kabar memakai tanda tangan V2, yang menutup jumlah dan hasil. Karena itu tidak ditanyakan balik.
+- Cara bayar mengikuti yang dinyalakan di proyek Duitku.
+- Kunci di Supabase: `DUITKU_MERCHANT_CODE`, `DUITKU_API_KEY`. Setelah jalan, fungsi `midtrans-kabar` dan dua kunci `MIDTRANS_*` bisa dihapus.

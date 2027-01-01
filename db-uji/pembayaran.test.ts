@@ -60,7 +60,7 @@ test('telat, kamar masih ada: tetap jadi', async () => {
 test('telat, kamar sudah diambil: uang balik penuh', async () => {
   const { id, order } = await siapBayar(); await lewatkanTahanan(id); await nginep(dimas, bubu, 21, 23)
   expect(await kabar(order)).toBe('direfund'); expect(await status(id)).toBe('batal')
-  expect(await refund(id)).toEqual({ persen: 100, jumlah: 380_000, status: 'menunggu' })
+  expect(await refund(id)).toEqual({ persen: 100, jumlah: 380_000, status: 'manual' })
   expect(await kabar(order)).toBe('diabaikan')
 })
 test('telat, jam mandinya sudah diambil: uang balik', async () => {

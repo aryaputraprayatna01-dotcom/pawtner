@@ -2,7 +2,8 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Batal } from '@/fitur/bayar/Batal'
-import { useBayar, useCekBayar, useKirimRefund } from '@/fitur/bayar/data'
+import { useBayar, useCekBayar } from '@/fitur/bayar/data'
+import { Refund } from '@/fitur/bayar/Refund'
 import { jamPesanan, mepet, NAMA_STATUS, tanggalPesanan, useBatalkan, usePesananSaya, type Pesanan, type Status } from '@/fitur/pesanan/data'
 import { HitungMundur } from '@/fitur/pesanan/HitungMundur'
 import { rupiah } from '@/lib/format'
@@ -20,13 +21,9 @@ const JUDUL: Record<Status, string> = {
   menunggu_bayar: 'Udah kami simpenin', dikonfirmasi: 'Udah pasti', berjalan: 'Lagi jalan', selesai: 'Udah selesai', batal: 'Udah dibatalin', kedaluwarsa: 'Waktunya habis',
 }
 
-const TEKS_REFUND: Record<NonNullable<Pesanan['refund_status']>, string> = {
-  menunggu: 'lagi kami balikin.', manual: 'kami transfer langsung. Nanti kami hubungi kamu.', selesai: 'udah kami balikin.',
-}
-
 export default function RincianPesanan() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const kueri = usePesananSaya()
+  const kueri = usePesananSaya(true)
   const p = kueri.data?.find((x) => x.id === id)
   // Pesanan yang baru dibuat bisa belum ada di daftar lama. Tunggu muat ulangnya dulu.
   if (!kueri.data || (!p && (kueri.isFetching || kueri.isError))) return <Halaman judul="Pesanan" balik><Keadaan kueri={kueri} /></Halaman>
@@ -38,7 +35,7 @@ function Rincian({ pesanan: p, sisaPada, muatUlang }: { pesanan: Pesanan; sisaPa
   const [tanya, setTanya] = useState(false)
   const [terlambat, setTerlambat] = useState(false)
   const batalkan = useBatalkan(), bayar = useBayar()
-  useCekBayar(p); useKirimRefund(p)
+  useCekBayar(p)
   const tgl = tanggalPesanan(p)
   const kapan = p.masuk && p.pulang ? `${selisihHari(p.masuk, p.pulang)} malam, ${tulisRentang(p.masuk, p.pulang)}` : `${namaHariLengkap(tgl)}, ${tulisTanggal(tgl)}${jamPesanan(p)}`
   const menunggu = p.status_tampil === 'menunggu_bayar', lunas = p.status_tampil === 'dikonfirmasi'
@@ -53,7 +50,7 @@ function Rincian({ pesanan: p, sisaPada, muatUlang }: { pesanan: Pesanan; sisaPa
         </View>
       )}
       {p.status_tampil === 'kedaluwarsa' && <Teks jenis="redup" style={{ marginBottom: 14 }}>Tempatnya udah kami lepas. {p.bayar_status ? 'Telanjur bayar? Tenang, uangnya kami cek. Kalau tempatnya udah diambil, baliknya penuh.' : 'Nggak ada yang ditagih, kok.'}</Teks>}
-      {p.refund_status && p.refund_jumlah !== null && <Teks style={[gaya.kutip, { marginTop: 0, marginBottom: 14 }]}>{rupiah(p.refund_jumlah)} {TEKS_REFUND[p.refund_status]}</Teks>}
+      {p.refund_status && <Refund pesanan={p} />}
       {baris.map(([k, v]) => <View key={k} style={gaya.baris}><Teks jenis="redup">{k}</Teks><Teks jenis="tebal" style={gaya.nilai}>{v}</Teks></View>)}
       <View style={gaya.baris}><Teks jenis="redup">Total</Teks><Teks style={gaya.total}>{rupiah(p.total)}</Teks></View>
       {p.catatan && <Teks style={gaya.kutip}>{p.catatan}</Teks>}
@@ -65,7 +62,7 @@ function Rincian({ pesanan: p, sisaPada, muatUlang }: { pesanan: Pesanan; sisaPa
             {bayar.data === 'tunggu' && <Teks role="status">Pembayarannya belum masuk. Kalau udah bayar, tunggu sebentar, ya.</Teks>}
             {bayar.data === 'gagal' && <Teks role="status">Pembayarannya gagal. Coba lagi, ya.</Teks>}
             <Tombol label="Bayar" onPress={() => bayar.mutate(p.id)} sibuk={bayar.isPending} />
-            <Teks jenis="kecil" style={{ textAlign: 'center' }}>Pakai GoPay, atau QRIS dari aplikasi apa aja.</Teks>
+            <Teks jenis="kecil" style={{ textAlign: 'center' }}>Cara bayarnya kamu pilih di halaman berikutnya.</Teks>
             <Tombol label="Batalin" jenis="teks" mati={bayar.isPending} onPress={() => { batalkan.reset(); setTanya(true) }} />
           </>
         )}

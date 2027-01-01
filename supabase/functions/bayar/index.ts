@@ -1,4 +1,4 @@
-// Dipanggil aplikasi: { aksi: 'mulai' | 'cek' | 'refund', pesanan, kembali? }
+// Dipanggil aplikasi: { aksi: 'mulai' | 'cek', pesanan, kembali? }
 import { layaniBayar } from '../_bersama/alur.ts'
 import { siapkanAlat } from '../_bersama/supabase.ts'
 

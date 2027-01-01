@@ -5,7 +5,7 @@ import type { Pesanan } from '@/fitur/pesanan/data'
 import { supabase } from '@/lib/supabase'
 
 type Jawaban = { galat?: string; halaman?: string; status?: string }
-async function minta(aksi: 'mulai' | 'cek' | 'refund', pesanan: string, kembali?: string) {
+async function minta(aksi: 'mulai' | 'cek', pesanan: string, kembali?: string) {
   const { data, error } = await supabase.functions.invoke('bayar', { body: { aksi, pesanan, kembali } })
   if (error) throw error
   const j = data as Jawaban
@@ -14,7 +14,7 @@ async function minta(aksi: 'mulai' | 'cek' | 'refund', pesanan: string, kembali?
 }
 const segarkan = (kueri: QueryClient) => Promise.all([kueri.invalidateQueries({ queryKey: ['pesanan'] }), kueri.invalidateQueries({ queryKey: ['ketersediaan'] })])
 
-/** Buka halaman Midtrans, lalu tanya hasilnya. Cara halamannya ditutup tidak bisa dipercaya sebagai tanda lunas. */
+/** Buka halaman Duitku, lalu tanya hasilnya. Cara halamannya ditutup tidak bisa dipercaya sebagai tanda lunas. */
 export function useBayar() {
   const kueri = useQueryClient()
   return useMutation({
@@ -28,13 +28,14 @@ export function useBayar() {
   })
 }
 
-/** Jaga-jaga kalau kabar dari Midtrans tidak sampai: selama tagihannya belum jelas, tanya sendiri. */
+/**
+ * Jaga-jaga kalau kabar dari Duitku tidak sampai: tanya sekali tiap layarnya dibuka.
+ * Jangan diulang terus, Duitku memblokir yang bertanya beruntun. Yang dipantau database kita (usePesananSaya).
+ */
 export function useCekBayar(p: Pesanan) {
   const kueri = useQueryClient()
-  const menunggu = p.status_tampil === 'menunggu_bayar'
   return useQuery({
-    queryKey: ['cek-bayar', p.id], enabled: p.bayar_status === 'menunggu' || (p.bayar_status === 'gagal' && (menunggu || p.status_tampil === 'kedaluwarsa')),
-    staleTime: 0, refetchInterval: menunggu ? 5000 : false,
+    queryKey: ['cek-bayar', p.id], enabled: p.bayar_status === 'menunggu' || (p.bayar_status === 'gagal' && ['menunggu_bayar', 'kedaluwarsa'].includes(p.status_tampil)), staleTime: 0,
     queryFn: async () => {
       const { status } = await minta('cek', p.id)
       if (status !== 'tunggu' && !(status === 'gagal' && p.bayar_status === 'gagal')) void segarkan(kueri)
@@ -43,16 +44,11 @@ export function useCekBayar(p: Pesanan) {
   })
 }
 
-/** Refund yang masih menunggu dikirim lagi tiap layarnya dibuka. Aman diulang. */
-export function useKirimRefund(p: Pesanan) {
+export function useIsiTujuan() {
   const kueri = useQueryClient()
-  return useQuery({
-    queryKey: ['kirim-refund', p.id], enabled: p.refund_status === 'menunggu', staleTime: 0,
-    queryFn: async () => {
-      const { status } = await minta('refund', p.id)
-      if (status !== 'menunggu') void segarkan(kueri)
-      return status ?? null
-    },
+  return useMutation({
+    mutationFn: async (b: { id: string; tujuan: string }) => { const { error } = await supabase.rpc('isi_tujuan_refund', { p_pesanan: b.id, p_tujuan: b.tujuan }); if (error) throw error },
+    onSuccess: () => segarkan(kueri),
   })
 }
 

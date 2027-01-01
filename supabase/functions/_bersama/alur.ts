@@ -1,16 +1,14 @@
-// Langkah bayar dan refund. Keputusan soal uang dan tempat ada di database, di sini cuma menyambungkan.
-import { bacaHasil, bacaJumlah, isiSnap, tandaSah, type Kabar } from './midtrans.ts'
+// Langkah bayar. Keputusan soal uang dan tempat ada di database, di sini cuma menyambungkan.
+import { bacaHasil, bacaJumlah, sha256, tanda, tandaSah, type Kabar } from './duitku.ts'
 
-const SNAP = 'https://app.sandbox.midtrans.com/snap/v1/transactions'
-const API = 'https://api.sandbox.midtrans.com/v2'
+const TAGIHAN = 'https://api-sandbox.duitku.com/api/merchant/createInvoice'
+const STATUS = 'https://sandbox.duitku.com/webapi/api/merchant/transactionStatus'
 
 type Args = Record<string, unknown>
 export type Alat = {
-  /** Server Key: buat memanggil Midtrans. */
+  merchant: string
   kunci: string
-  /** Signature Secret Key: buat memeriksa kabar dari Midtrans. */
-  kunciTanda: string
-  /** Dikirim di tiap pembayaran, jadi setelan akun Midtrans-nya tidak ikut berubah. */
+  /** Alamat fungsi duitku-kabar: penerima kabar, dan tempat singgah sebelum balik ke aplikasi. */
   alamatKabar: string
   ambil: typeof fetch
   /** Panggil fungsi database sebagai server. */
@@ -20,59 +18,33 @@ export type Alat = {
 }
 type Jawaban = { galat?: string; halaman?: string; status?: string }
 
-async function tanya(alat: Alat, url: string, isi?: unknown): Promise<{ kode: number; isi: any }> {
-  const r = await alat.ambil(url, {
-    method: isi ? 'POST' : 'GET', body: isi ? JSON.stringify(isi) : undefined, signal: AbortSignal.timeout(10_000),
-    headers: { accept: 'application/json', 'content-type': 'application/json', authorization: `Basic ${btoa(`${alat.kunci}:`)}`, 'x-override-notification': alat.alamatKabar },
-  })
-  const j = await r.json().catch(() => ({}))
-  return { kode: Number(j.status_code ?? r.status), isi: j } // Midtrans kadang menjawab HTTP 200 dengan status_code 4xx di dalamnya
+async function kirim(alat: Alat, url: string, badan: string, kepala: Record<string, string> = {}): Promise<{ kode: number; isi: any }> {
+  const r = await alat.ambil(url, { method: 'POST', body: badan, signal: AbortSignal.timeout(10_000), headers: { accept: 'application/json', 'content-type': 'application/json', ...kepala } })
+  return { kode: r.status, isi: await r.json().catch(() => ({})) }
 }
-const alamat = (order: string) => `${API}/${encodeURIComponent(order)}`
 
-/** Tanya Midtrans, lalu terapkan jawabannya. */
+/** Tanya Duitku, lalu terapkan jawabannya. Duitku memblokir yang bertanya beruntun, jadi database yang menentukan boleh tidaknya. */
 async function periksa(alat: Alat, order: string): Promise<string> {
-  const { kode, isi } = await tanya(alat, `${alamat(order)}/status`)
-  if (kode === 404) return 'tunggu' // halamannya sudah dibuat, tapi cara bayarnya belum dipilih
-  if (!isi.transaction_status) throw new Error(`status Midtrans ${kode}`)
-  if (['refund', 'partial_refund'].includes(isi.transaction_status)) { // uangnya sudah balik: jangan sampai ditransfer manual juga
-    const [r] = await alat.server('data_refund', { p_pesanan: null, p_order: order })
-    if (r) await alat.server('selesaikan_refund', { p_pesanan: r.pesanan_id, p_status: 'selesai' })
-  }
-  const hasil = bacaHasil(isi)
-  if (hasil === 'tunggu') return hasil
-  const jadi = await alat.server('terapkan_pembayaran', { p_order: order, p_hasil: hasil, p_jumlah: bacaJumlah(isi.gross_amount), p_metode: isi.payment_type, p_transaksi: isi.transaction_id })
-  return hasil === 'gagal' ? 'gagal' : jadi
+  if (!(await alat.server('boleh_cek', { p_order: order }))) return 'tunggu'
+  const { kode, isi } = await kirim(alat, STATUS, JSON.stringify({ merchantCode: alat.merchant, merchantOrderId: order, signature: await tanda(alat.merchant + order, alat.kunci) }))
+  if (kode === 400 || kode === 404) return 'tunggu' // belum ada transaksinya di sana
+  if (!isi.statusCode) throw new Error(`status Duitku ${kode}: ${isi.Message}`)
+  return terapkan(alat, order, bacaHasil(isi.statusCode), isi.amount, null, isi.reference)
 }
 
-/** Kirim refund yang masih menunggu. Aman diulang. Null kalau tidak ada refund. */
-export async function kirimRefund(alat: Alat, pesanan: string | null, order: string | null = null): Promise<string | null> {
-  const [r] = await alat.server('data_refund', { p_pesanan: pesanan, p_order: order })
-  if (!r || r.status !== 'menunggu') return r?.status ?? null
-  const tutup = async (status: string) => { await alat.server('selesaikan_refund', { p_pesanan: r.pesanan_id, p_status: status }); return status }
-  if (!r.order_id) return tutup('manual')
-  try {
-    const { kode } = await tanya(alat, `${alamat(r.order_id)}/refund`, { refund_key: r.id, amount: r.jumlah, reason: r.alasan })
-    if (kode >= 200 && kode < 300) return await tutup('selesai')
-    if (kode < 400 || kode >= 500 || [401, 403, 408, 429].includes(kode)) { console.error('refund tertunda', r.order_id, kode); return 'menunggu' }
-    // Ditolak bisa juga karena permintaan sebelumnya sudah jadi tapi jawabannya hilang. Jangan sampai uangnya balik dua kali.
-    const { isi } = await tanya(alat, `${alamat(r.order_id)}/status`)
-    if (!isi.transaction_status) return 'menunggu'
-    return await tutup(['refund', 'partial_refund'].includes(isi.transaction_status) ? 'selesai' : 'manual')
-  } catch (e) { console.error('refund tertunda', r.order_id, e); return 'menunggu' }
+async function terapkan(alat: Alat, order: string, hasil: ReturnType<typeof bacaHasil>, jumlah: string, metode: string | null, transaksi: string) {
+  if (hasil === 'tunggu') return hasil
+  const jadi = await alat.server('terapkan_pembayaran', { p_order: order, p_hasil: hasil, p_jumlah: bacaJumlah(String(jumlah)), p_metode: metode, p_transaksi: transaksi })
+  return hasil === 'gagal' ? 'gagal' : (jadi as string)
 }
 
 export async function layaniBayar(alat: Alat, minta: Args, akun: { nama: string; email: string }): Promise<Jawaban> {
   const pesanan = String(minta.pesanan)
-  if (!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(pesanan) || !['mulai', 'cek', 'refund'].includes(String(minta.aksi))) return { galat: 'PERMINTAAN_SALAH' }
+  if (!/^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i.test(pesanan) || !['mulai', 'cek'].includes(String(minta.aksi))) return { galat: 'PERMINTAAN_SALAH' }
   try {
-    if (minta.aksi === 'mulai') return { halaman: await mulai(alat, pesanan, akun, minta.kembali) }
+    if (minta.aksi === 'mulai') return { halaman: await mulai(alat, pesanan, akun, String(minta.kembali ?? '')) }
     const [tagihan] = await alat.pelanggan('tagihan_saya', { p_pesanan: pesanan }) // galat kalau bukan miliknya
-    if (minta.aksi === 'refund') return { status: (await kirimRefund(alat, pesanan)) ?? 'tidak_ada' }
-    if (!tagihan) return { status: 'tunggu' }
-    const status = tagihan.status === 'lunas' ? 'lunas' : await periksa(alat, tagihan.order_id)
-    if (status === 'direfund') await kirimRefund(alat, pesanan)
-    return { status }
+    return { status: !tagihan ? 'tunggu' : tagihan.status === 'lunas' ? 'lunas' : await periksa(alat, tagihan.order_id) }
   } catch (e) {
     const pesan = e instanceof Error ? e.message : ''
     if (/^[A-Z_]+$/.test(pesan)) return { galat: pesan }
@@ -81,41 +53,46 @@ export async function layaniBayar(alat: Alat, minta: Args, akun: { nama: string;
   }
 }
 
-async function mulai(alat: Alat, pesanan: string, akun: { nama: string; email: string }, kembali: unknown): Promise<string> {
+async function mulai(alat: Alat, pesanan: string, akun: { nama: string; email: string }, kembali: string): Promise<string> {
   const [t] = await alat.pelanggan('mulai_bayar', { p_pesanan: pesanan })
   if (t.halaman) return t.halaman
-  const { kode, isi } = await tanya(alat, SNAP, isiSnap({ ...t, ...akun, kembali: typeof kembali === 'string' ? kembali : undefined }))
-  if (typeof isi.redirect_url === 'string') {
-    await alat.server('simpan_halaman_bayar', { p_order: t.order_id, p_halaman: isi.redirect_url })
-    return isi.redirect_url
-  }
-  // Ketukan lain bisa lebih dulu membuat halamannya.
-  const [lagi] = await alat.pelanggan('mulai_bayar', { p_pesanan: pesanan })
-  if (lagi.halaman) return lagi.halaman
-  throw new Error(`Snap ${kode}: ${JSON.stringify(isi.error_messages)}`)
+  const badan = JSON.stringify({
+    paymentAmount: t.jumlah, merchantOrderId: t.order_id, productDetails: 'Pesanan Pawtner', email: akun.email, customerVaName: akun.nama.slice(0, 20),
+    callbackUrl: alat.alamatKabar, returnUrl: `${alat.alamatKabar}?ke=${encodeURIComponent(kembali)}`, expiryPeriod: Math.floor(t.detik / 60),
+  })
+  const waktu = String(Date.now())
+  const { kode, isi } = await kirim(alat, TAGIHAN, badan, {
+    'x-duitku-merchantcode': alat.merchant, 'x-duitku-timestamp': waktu, 'x-duitku-signature-version': '2',
+    'x-duitku-signature': await tanda(alat.merchant + waktu + (await sha256(badan)), alat.kunci),
+  })
+  if (typeof isi.paymentUrl !== 'string') throw new Error(`tagihan Duitku ${kode}: ${isi.Message ?? isi.statusMessage}`)
+  await alat.server('simpan_halaman_bayar', { p_order: t.order_id, p_halaman: isi.paymentUrl })
+  return isi.paymentUrl
 }
 
-/** Kabar dari Midtrans. Mengembalikan kode HTTP: 500 berarti tolong kirim lagi. */
-export async function layaniKabar(alat: Alat, kabar: Kabar | null): Promise<number> {
-  if (!kabar || !(await tandaSah(kabar, alat.kunciTanda))) return 403
+/** Kabar dari Duitku. Mengembalikan kode HTTP: selain 200, Duitku mengirim lagi sampai 5 kali. */
+export async function layaniKabar(alat: Alat, k: Kabar): Promise<number> {
+  if (!(await tandaSah(k, alat.merchant, alat.kunci))) return 403
   try {
-    const status = await periksa(alat, kabar.order_id)
-    if (['tunggu', 'gagal'].includes(status)) return 200
-    return (await kirimRefund(alat, null, kabar.order_id)) === 'menunggu' ? 500 : 200
+    await terapkan(alat, k.merchantOrderId, bacaHasil(k.resultCode), k.amount, k.paymentCode, k.reference)
+    return 200
   } catch (e) {
-    console.error('kabar', kabar.order_id, e)
+    console.error('kabar', k.merchantOrderId, e)
     return e instanceof Error && ['ORDER_TIDAK_ADA', 'JUMLAH_BEDA'].includes(e.message) ? 200 : 500 // diulang pun hasilnya sama
   }
 }
 
-/** Dipanggil terjadwal. Mengurus refund dan tagihan yang tertinggal karena aplikasinya ditutup atau kabarnya hilang. */
+/** Duitku mengembalikan pelanggan ke alamat web, lalu dari sana ke aplikasi. Null kalau tujuannya bukan Pawtner. */
+export function balikKe(url: URL): string | null {
+  const ke = url.searchParams.get('ke') ?? ''
+  return /^(pawtner|exp):\/\/|^http:\/\/localhost:\d+\//.test(ke) ? ke : null
+}
+
+/** Dipanggil terjadwal. Mencari uang yang masuk tapi kabarnya hilang. */
 export async function sapu(alat: Alat, token: string): Promise<number> {
   try {
     for (const k of await alat.server('ambil_sapuan', { p_token: token })) {
-      try {
-        if (k.order_id) await periksa(alat, k.order_id)
-        await kirimRefund(alat, k.pesanan_id)
-      } catch (e) { console.error('sapu', k.pesanan_id, e) } // yang lain tetap diurus
+      try { await periksa(alat, k.order_id) } catch (e) { console.error('sapu', k.order_id, e) } // yang lain tetap diurus
     }
     return 200
   } catch (e) {

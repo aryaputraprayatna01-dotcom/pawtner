@@ -6,7 +6,7 @@ import type { Transaction } from '@electric-sql/pglite'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { layaniBayar, layaniKabar, type Alat } from '../supabase/functions/_bersama/alur.ts'
-import { MidtransPalsu } from './midtrans-palsu.ts'
+import { DuitkuPalsu } from './duitku-palsu.ts'
 import { siapkan } from './siapkan.ts'
 
 const PORT = 54321
@@ -149,21 +149,22 @@ for (const n of ['oyen', 'kinta']) {
 }
 
 // ---------- Bayar ----------
-// Alurnya kode yang sama dengan Edge Function. Yang palsu cuma Midtrans-nya.
-const midtrans = new MidtransPalsu('kunci-uji', `http://localhost:${PORT}/bayar-palsu`)
+// Alurnya kode yang sama dengan Edge Function. Yang palsu cuma Duitku-nya.
+const duitku = new DuitkuPalsu(`http://localhost:${PORT}/bayar-palsu`)
 const alat = (uid = ''): Alat => ({
-  kunci: midtrans.kunci, kunciTanda: midtrans.kunciTanda, alamatKabar: 'http://localhost/tidak-dipakai', ambil: midtrans.ambil,
+  merchant: duitku.merchant, kunci: duitku.kunci, alamatKabar: `http://localhost:${PORT}/balik`, ambil: duitku.ambil,
   server: (f, a) => sebagaiServer((t) => fungsi(t, f, a as Json)), pelanggan: (f, a) => sebagai(uid, (t) => fungsi(t, f, a as Json)),
 })
+const KODE_PALSU: Record<string, '00' | '02'> = { lunas: '00', gagal: '02' }
 async function halamanPalsu([order, aksi]: string[], q: IncomingMessage) {
-  const t = midtrans.transaksi.get(order)
+  const t = duitku.transaksi.get(order)
   if (!t) throw new Galat(404, { message: 'tagihan tidak ada' })
-  if (q.method === 'POST' && ['settlement', 'deny'].includes(aksi)) { midtrans.ubah(order, aksi); await layaniKabar(alat(), midtrans.kabar(order)) }
+  if (q.method === 'POST' && KODE_PALSU[aksi]) { duitku.ubah(order, KODE_PALSU[aksi]); await layaniKabar(alat(), duitku.kabar(order)) }
   const tombol = (a: string, teks: string) => `<form method="post" action="/bayar-palsu/${order}/${a}"><button>${teks}</button></form>`
-  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Midtrans palsu</title>
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Duitku palsu</title>
 <style>body{font:18px system-ui;padding:24px;display:grid;gap:12px}button{font:inherit;padding:14px;width:100%}</style>
-<b>Midtrans palsu</b><span>Rp${t.jumlah.toLocaleString('id-ID')}, status: ${t.status ?? 'belum bayar'}</span>
-${q.method === 'POST' ? 'Tercatat. Tutup halaman ini.' : tombol('settlement', 'Lunas') + tombol('deny', 'Gagal')}`
+<b>Duitku palsu</b><span>Rp${t.jumlah.toLocaleString('id-ID')}, kode ${t.kode}</span>
+${q.method === 'POST' ? 'Tercatat. Tutup halaman ini.' : tombol('lunas', 'Lunas') + tombol('gagal', 'Gagal')}`
 }
 
 createServer(async (q, r) => {

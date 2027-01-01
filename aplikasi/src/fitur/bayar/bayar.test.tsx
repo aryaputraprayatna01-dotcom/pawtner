@@ -16,7 +16,7 @@ const buka = WebBrowser.openAuthSessionAsync as jest.Mock
 const user = userEvent.setup()
 const buat = (x: Partial<Pesanan>): Pesanan => ({
   id: 'p1', jenis: 'penitipan', status_tampil: 'menunggu_bayar', total: 380000, sisa_detik: 900, hewan_id: 'h1', nama_hewan: 'Oyen', nama_item: 'Dekat jendela', mulai: null, masuk: '2027-01-19', pulang: '2027-01-23', catatan: null,
-  lokasi_id: 'l1', tipe_kamar_id: 'k1', sudah_ganti: false, bayar_status: null, refund_jumlah: null, refund_status: null, ...x,
+  lokasi_id: 'l1', tipe_kamar_id: 'k1', sudah_ganti: false, bayar_status: null, refund_jumlah: null, refund_status: null, refund_tujuan: null, ...x,
 })
 const lunas = buat({ status_tampil: 'dikonfirmasi', bayar_status: 'lunas', sisa_detik: 0 })
 const mandi = buat({ ...lunas, jenis: 'grooming', nama_item: 'Mandi', mulai: '2027-01-19T02:00:00Z', masuk: null, pulang: null, tipe_kamar_id: null })
@@ -26,16 +26,16 @@ const teks = (t: string | RegExp) => screen.findByText(t)
 beforeEach(() => { bersihkan(); bekukanTanggal('2027-01-09T06:24:00Z'); buka.mockResolvedValue({ type: 'dismiss' }) })
 afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks() })
 
-test('bayar membuka halaman Midtrans, lalu menanyakan hasilnya', async () => {
-  jawab('pesanan_saya', [buat({})]); jawab('bayar:mulai', { halaman: 'https://midtrans/1' }); jawab('bayar:cek', { status: 'dikonfirmasi' })
+test('bayar membuka halaman Duitku, lalu menanyakan hasilnya', async () => {
+  jawab('pesanan_saya', [buat({})]); jawab('bayar:mulai', { halaman: 'https://duitku/1' }); jawab('bayar:cek', { status: 'dikonfirmasi' })
   buka.mockImplementation(async () => { jawab('pesanan_saya', [lunas]); return { type: 'cancel' } })
   await tampil(<RincianPesanan />); await tekan('Bayar')
   expect(await screen.findByRole('button', { name: 'Ganti jadwal' })).toBeOnTheScreen()
-  expect(buka).toHaveBeenCalledWith('https://midtrans/1', expect.stringContaining('pesanan/p1')); expect(terpanggil('bayar:cek')).toHaveLength(1)
+  expect(buka).toHaveBeenCalledWith('https://duitku/1', expect.stringContaining('pesanan/p1')); expect(terpanggil('bayar:cek')).toHaveLength(1)
   expect(terpanggil('bayar:mulai')).toEqual([{ aksi: 'mulai', pesanan: 'p1', kembali: expect.stringContaining('pesanan/p1') }])
 })
 test('kembali tanpa bayar', async () => {
-  jawab('pesanan_saya', [buat({})]); jawab('bayar:mulai', { halaman: 'https://midtrans/1' }); jawab('bayar:cek', { status: 'tunggu' })
+  jawab('pesanan_saya', [buat({})]); jawab('bayar:mulai', { halaman: 'https://duitku/1' }); jawab('bayar:cek', { status: 'tunggu' })
   await tampil(<RincianPesanan />); await tekan('Bayar')
   expect(await teks('Pembayarannya belum masuk. Kalau udah bayar, tunggu sebentar, ya.')).toBeOnTheScreen(); expect(screen.getByRole('button', { name: 'Bayar' })).toBeEnabled()
 })
@@ -49,7 +49,7 @@ test('waktunya hampir habis', async () => {
   expect(await teks('Waktunya keburu habis. Pesan lagi aja, ya.')).toBeOnTheScreen()
 })
 test('pembayarannya ditolak', async () => {
-  jawab('pesanan_saya', [buat({})]); jawab('bayar:mulai', { halaman: 'https://midtrans/1' }); jawab('bayar:cek', { status: 'gagal' }); await tampil(<RincianPesanan />); await tekan('Bayar')
+  jawab('pesanan_saya', [buat({})]); jawab('bayar:mulai', { halaman: 'https://duitku/1' }); jawab('bayar:cek', { status: 'gagal' }); await tampil(<RincianPesanan />); await tekan('Bayar')
   expect(await teks('Pembayarannya gagal. Coba lagi, ya.')).toBeOnTheScreen()
 })
 test('kedaluwarsa dengan pembayaran gagal tetap dicek sekali, seperti yang dijanjikan di layar', async () => {
@@ -84,11 +84,16 @@ test('persennya berubah selagi lembar terbuka', async () => {
   tolak('batalkan_pesanan', { message: 'PERSEN_BERUBAH' }); jawab('hitung_refund', [{ persen: 50, jumlah: 190000 }]); await tekan('Ya, batalin')
   expect(await teks('Balik Rp190.000 (50%)')).toBeOnTheScreen(); expect(screen.getByText('Uang yang balik barusan berubah. Cek lagi angkanya, ya.')).toBeOnTheScreen()
 })
-test.each([
-  ['menunggu', 'Rp190.000 lagi kami balikin.'], ['manual', 'Rp190.000 kami transfer langsung. Nanti kami hubungi kamu.'], ['selesai', 'Rp190.000 udah kami balikin.'],
-] as const)('refund %s', async (refund_status, tulisan) => {
-  jawab('pesanan_saya', [buat({ status_tampil: 'batal', refund_jumlah: 190000, refund_status })]); jawab('bayar:refund', { status: 'menunggu' }); await tampil(<RincianPesanan />)
-  expect(await teks(tulisan)).toBeOnTheScreen(); await waitFor(() => expect(terpanggil('bayar:refund')).toHaveLength(refund_status === 'menunggu' ? 1 : 0))
+test('refund: pelanggan mengisi uangnya dikirim ke mana, lalu bisa membetulkan', async () => {
+  const batal = buat({ status_tampil: 'batal', refund_jumlah: 190000, refund_status: 'manual' }); jawab('pesanan_saya', [batal]); await tampil(<RincianPesanan />)
+  expect(await teks('Rp190.000 kami transfer ke kamu.')).toBeOnTheScreen(); await tekan('Simpan'); expect(terpanggil('isi_tujuan_refund')).toEqual([]); expect(screen.getByText('Tulis bank atau e-wallet, nomornya, dan atas nama siapa.')).toBeOnTheScreen()
+  await user.type(screen.getByLabelText('Uangnya dikirim ke mana?'), 'BCA 1234567890 Naya'); jawab('pesanan_saya', [{ ...batal, refund_tujuan: 'BCA 1234567890 Naya' }]); await tekan('Simpan')
+  expect(await teks('Dikirim ke: BCA 1234567890 Naya')).toBeOnTheScreen(); expect(terpanggil('isi_tujuan_refund')).toEqual([{ p_pesanan: 'p1', p_tujuan: 'BCA 1234567890 Naya' }])
+  await tekan('Ubah'); expect(screen.getByLabelText('Uangnya dikirim ke mana?')).toHaveDisplayValue('BCA 1234567890 Naya')
+})
+test('refund yang sudah dikirim tidak bisa diubah lagi', async () => {
+  jawab('pesanan_saya', [buat({ status_tampil: 'batal', refund_jumlah: 190000, refund_status: 'selesai', refund_tujuan: 'BCA 1' })]); await tampil(<RincianPesanan />)
+  expect(await teks('Rp190.000 udah kami kirim.')).toBeOnTheScreen(); expect(screen.queryByRole('button', { name: 'Ubah' })).toBeNull()
 })
 
 test('jatah ganti jadwal sudah dipakai: tombolnya hilang', async () => {

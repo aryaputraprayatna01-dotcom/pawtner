@@ -8,6 +8,8 @@
 
 **Tech Stack:** Rencana 1, ditambah Supabase Edge Functions (Deno), Midtrans Snap (halaman `redirect_url`), `expo-web-browser` (sudah terpasang).
 
+> **Penyedia berubah ke Duitku.** Semua yang menyebut Midtrans digantikan oleh bagian Duitku di `docs/catatan-rencana-2.md`.
+
 **Spec:** `docs/superpowers/specs/2027-01-01-pawtner-tahap-1.md`
 
 ## Keputusan

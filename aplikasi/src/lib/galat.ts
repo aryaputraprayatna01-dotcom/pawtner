@@ -16,6 +16,8 @@ const TEKS = new Map([
   ['ORDER_TIDAK_ADA', 'Pesanannya nggak ketemu.'],
   ['BAYAR_GANGGUAN', 'Halaman bayarnya lagi ada gangguan. Coba lagi sebentar, ya.'],
   ['PERSEN_BERUBAH', 'Uang yang balik barusan berubah. Cek lagi angkanya, ya.'],
+  ['TUJUAN_KURANG', 'Tulis bank atau e-wallet, nomornya, dan atas nama siapa.'],
+  ['REFUND_TIDAK_ADA', 'Uangnya udah kami kirim, jadi nggak bisa diubah lagi.'],
   ['SUDAH_PERNAH_GANTI', 'Jadwalnya udah pernah diganti. Cuma bisa sekali, ya.'],
   ['TERLALU_MEPET', 'Ganti jadwal paling lambat 24 jam sebelumnya, ya.'],
   ['TIDAK_BISA_GANTI', 'Jadwal pesanan ini nggak bisa diganti.'],
