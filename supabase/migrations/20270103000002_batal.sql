@@ -127,9 +127,10 @@ select p.id, p.jenis, p.total, p.dibuat_pada,
   s.mulai, t.masuk, t.pulang,
   coalesce(g.catatan, t.catatan) as catatan,
   p.lokasi_id, t.tipe_kamar_id, p.sudah_ganti,
-  r.jumlah as refund_jumlah, r.status as refund_status
+  b.status as bayar_status, r.jumlah as refund_jumlah, r.status as refund_status
 from public.pesanan p
 left join public.pesanan_grooming g on g.pesanan_id = p.id
 left join public.slot_grooming s on s.id = g.slot_id
 left join public.pesanan_penitipan t on t.pesanan_id = p.id
+left join public.pembayaran b on b.pesanan_id = p.id
 left join public.refund r on r.pesanan_id = p.id;

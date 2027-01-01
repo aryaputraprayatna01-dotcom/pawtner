@@ -44,7 +44,7 @@ test('batal: tempat terbuka, refund tercatat sekali', async () => {
   expect(await u.galat(batal(naya, id, 100))).toBe('TIDAK_BISA_BATAL')
   expect((await u.db.query('select persen, jumlah, status from refund')).rows).toEqual([{ persen: 100, jumlah: 380_000, status: 'menunggu' }])
   expect(await u.galat(nginep(dimas, bubu, 18, 22))).toBe('LOLOS')
-  expect((await pesananSaya(naya))[0]).toMatchObject({ status_tampil: 'batal', refund_jumlah: 380_000, refund_status: 'menunggu' })
+  expect((await pesananSaya(naya))[0]).toMatchObject({ status_tampil: 'batal', bayar_status: null, refund_jumlah: 380_000, refund_status: 'menunggu' })
 })
 test('persennya keburu berubah: tidak ada yang batal', async () => {
   const id = await lunasMandi(); await mulaiDalam(slot9, '7 hours')

@@ -6,6 +6,8 @@ export type Status = 'menunggu_bayar' | 'dikonfirmasi' | 'berjalan' | 'selesai' 
 export type Pesanan = {
   id: string; jenis: 'grooming' | 'penitipan'; status_tampil: Status; total: number; sisa_detik: number
   hewan_id: string | null; nama_hewan: string; nama_item: string; mulai: string | null; masuk: string | null; pulang: string | null; catatan: string | null
+  lokasi_id: string; tipe_kamar_id: string | null; sudah_ganti: boolean
+  bayar_status: 'menunggu' | 'lunas' | 'gagal' | null; refund_jumlah: number | null; refund_status: 'menunggu' | 'selesai' | 'manual' | null
 }
 export const NAMA_STATUS: Record<Status, string> = {
   menunggu_bayar: 'Tunggu dibayar', dikonfirmasi: 'Udah pasti', berjalan: 'Lagi jalan', selesai: 'Selesai', batal: 'Dibatalin', kedaluwarsa: 'Waktunya habis',
@@ -16,7 +18,7 @@ export const usePesananSaya = () => useQuery({
   queryKey: ['pesanan'],
   queryFn: async () => {
     const { data, error } = await supabase.from('pesanan_saya')
-      .select('id, jenis, status_tampil, total, sisa_detik, hewan_id, nama_hewan, nama_item, mulai, masuk, pulang, catatan').order('dibuat_pada', { ascending: false })
+      .select('id, jenis, status_tampil, total, sisa_detik, hewan_id, nama_hewan, nama_item, mulai, masuk, pulang, catatan, lokasi_id, tipe_kamar_id, sudah_ganti, bayar_status, refund_jumlah, refund_status').order('dibuat_pada', { ascending: false })
     if (error) throw error
     return data as Pesanan[]
   },
@@ -42,4 +44,6 @@ export const pilihSorotan = (p: Pesanan[], hari: string): Pesanan | null =>
   p.find((x) => sedangNginep(x, hari)) ?? p.find((x) => x.status_tampil === 'menunggu_bayar') ?? jadwalNanti(p, hari)[0] ?? null
 
 export const judulPesanan = (p: Pesanan, hari: string) => `${p.nama_hewan} ${p.jenis === 'grooming' ? 'mandi' : 'nginep'} ${tulisKapan(tanggalPesanan(p), hari)}`
+/** Kurang dari 24 jam lagi. Nginep dihitung dari tengah malam WIB. Yang memutuskan tetap database. */
+export const mepet = (p: Pesanan) => Date.parse(p.mulai ?? `${p.masuk}T00:00:00+07:00`) - Date.now() < 86_400_000
 export const jamPesanan = (p: Pesanan) => (p.mulai ? `, jam ${tulisJam(p.mulai)}` : '')

@@ -17,7 +17,7 @@ jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useLocal
 
 const user = userEvent.setup()
 const tombol = (name: string) => screen.getByRole('button', { name })
-const buat = (x: Partial<Pesanan>): Pesanan => ({ id: 'p1', jenis: 'penitipan', status_tampil: 'menunggu_bayar', total: 380000, sisa_detik: 900, hewan_id: 'h1', nama_hewan: 'Oyen', nama_item: 'Dekat jendela', mulai: null, masuk: '2027-01-19', pulang: '2027-01-23', catatan: null, ...x })
+const buat = (x: Partial<Pesanan>): Pesanan => ({ id: 'p1', jenis: 'penitipan', status_tampil: 'menunggu_bayar', total: 380000, sisa_detik: 900, hewan_id: 'h1', nama_hewan: 'Oyen', nama_item: 'Dekat jendela', mulai: null, masuk: '2027-01-19', pulang: '2027-01-23', catatan: null, lokasi_id: 'l1', tipe_kamar_id: 'k1', sudah_ganti: false, bayar_status: null, refund_jumlah: null, refund_status: null, ...x })
 const tungguBayar = buat({})
 const sedangNginep = buat({ id: 'p2', status_tampil: 'berjalan', masuk: '2027-01-08', pulang: '2027-01-12', sisa_detik: 0 })
 const mandiBesok = buat({ id: 'p3', jenis: 'grooming', status_tampil: 'dikonfirmasi', nama_hewan: 'Kinta', nama_item: 'Mandi', mulai: '2027-01-10T02:00:00Z', masuk: null, pulang: null })
@@ -59,7 +59,7 @@ test('rincian yang menunggu bayar', async () => {
   jawab('pesanan_saya', [tungguBayar]); await tampil(<RincianPesanan />)
   expect(await screen.findByText('Udah kami simpenin')).toBeOnTheScreen()
   expect(screen.getByText('4 malam, 19–23 Januari')).toBeOnTheScreen(); expect(screen.getByText('Rp380.000')).toBeOnTheScreen()
-  expect(tombol('Bayar')).toBeDisabled()
+  expect(tombol('Bayar')).toBeEnabled()
 })
 test('kedaluwarsa: tidak ada Bayar, bisa pesan lagi buat anabul yang sama', async () => {
   const buka = jest.spyOn(router, 'push').mockImplementation(() => {}); jawab('pesanan_saya', [kedaluwarsa]); await tampil(<RincianPesanan />)

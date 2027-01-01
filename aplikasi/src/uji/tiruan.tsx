@@ -49,6 +49,8 @@ export const SESI_NAYA: Sesi = { user: { id: 'naya', email: 'naya@contoh.id' } }
 export const supabase = {
   rpc: (nama: string, args: unknown = {}) => rantai(nama, args),
   from: (tabel: string) => rantai(tabel, undefined),
+  /** jawab('bayar:mulai', …) menjawab Edge Function bayar dengan aksi mulai. */
+  functions: { invoke: (nama: string, { body }: { body: { aksi: string } }) => rantai(`${nama}:${body.aksi}`, body) },
   storage: { from: jest.fn((_nama: string) => berkas) },
   auth: {
     getSession: jest.fn(async () => ({ data: { session: sesi }, error: null })),

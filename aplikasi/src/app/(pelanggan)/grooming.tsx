@@ -1,16 +1,16 @@
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import { useAnabul, type Anabul } from '@/fitur/anabul/data'
 import { tulisBerat } from '@/fitur/anabul/vaksin'
 import { BarBooking } from '@/fitur/pesan/BarBooking'
 import { useBuatPesanan, usePaket, useSlot } from '@/fitur/pesan/data'
 import { BelumAdaAnabul, PilihAnabul } from '@/fitur/pesan/PilihAnabul'
+import { PilihJam } from '@/fitur/pesan/PilihJam'
 import { MasihDitahan } from '@/fitur/pesanan/MasihDitahan'
 import { rupiah } from '@/lib/format'
 import { pesanGalat } from '@/lib/galat'
-import { namaHari, tambahHari, tulisJam, tulisTanggal, useHari } from '@/lib/tanggal'
-import { huruf, warna } from '@/tema'
+import { tulisJam, tulisTanggal, useHari } from '@/lib/tanggal'
 import { Halaman } from '@/ui/Halaman'
 import { Galat, Isian } from '@/ui/Isian'
 import { Keadaan } from '@/ui/Keadaan'
@@ -19,7 +19,6 @@ import { Opsi } from '@/ui/Opsi'
 import { Teks } from '@/ui/Teks'
 
 const SAMPUL: number = require('@/assets/foto/mandi.jpg')
-const BERAPA_HARI = 14
 
 export default function Grooming() {
   const { hewan } = useLocalSearchParams<{ hewan?: string }>()
@@ -68,41 +67,8 @@ function Pesan({ anabul: a, onGanti }: { anabul: Anabul; onGanti(id: string): vo
       )}
 
       <Teks jenis="h2" style={{ marginTop: 16, marginBottom: 6 }}>Kapan?</Teks>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} role="radiogroup" aria-label="Tanggal" style={gaya.jejer} contentContainerStyle={gaya.isiJejer}>
-        {Array.from({ length: BERAPA_HARI }, (_, i) => tambahHari(awal, i)).map((t) => (
-          <Pressable key={t} role="radio" aria-label={`${namaHari(t)}, ${tulisTanggal(t)}`} aria-checked={t === tgl} onPress={() => { buat.reset(); setTgl(t); setIdSlot(undefined) }} style={gaya.hari}>
-            <Teks jenis="kecil" style={{ fontFamily: huruf.sedang }}>{namaHari(t)}</Teks>
-            <View style={[gaya.tanggal, t === tgl && gaya.liontin]}><Teks maxFontSizeMultiplier={1.3} style={{ fontFamily: huruf.tebal, fontSize: 17 }}>{Number(t.slice(8))}</Teks></View>
-          </Pressable>
-        ))}
-      </ScrollView>
-      {!jam ? (daftarPaket.data && daftarPaket.data.length > 0 && <Keadaan kueri={daftarSlot} />) : jam.length === 0 ? <Teks style={{ marginTop: 14 }}>Jamnya udah habis. Coba hari lain, ya.</Teks> : (
-        <View role="radiogroup" aria-label="Jam" style={gaya.daftarJam}>
-          {jam.map((s) => {
-            const penuh = s.sisa < 1, dipilih = s === slot
-            return (
-              <Pressable key={s.slot_id} role="radio" aria-label={tulisJam(s.mulai) + (penuh ? ', penuh' : '')} aria-checked={dipilih} aria-disabled={penuh} disabled={penuh} onPress={() => { buat.reset(); setIdSlot(s.slot_id) }}
-                style={[gaya.jam, penuh && gaya.penuh, dipilih && gaya.dipilih]}>
-                <Teks style={[{ fontFamily: huruf.tebal }, penuh && { color: '#66748b', fontFamily: huruf.biasa }, dipilih && { color: warna.putih }]}>{tulisJam(s.mulai)}</Teks>
-                {penuh && <Teks jenis="kecil">penuh</Teks>}
-              </Pressable>
-            )
-          })}
-        </View>
-      )}
+      <PilihJam awal={awal} tgl={tgl} onTanggal={(t) => { buat.reset(); setTgl(t); setIdSlot(undefined) }} kueri={daftarPaket.data?.length ? daftarSlot : undefined} dipilih={slot?.slot_id} onJam={(id) => { buat.reset(); setIdSlot(id) }} />
       <View style={{ marginTop: 20 }}><Isian label="Titip pesan" value={catatan} onChangeText={setCatatan} ket="Boleh dikosongin." multiline maxLength={500} /></View>
     </Halaman>
   )
 }
-
-const gaya = StyleSheet.create({
-  jejer: { flexGrow: 0, marginHorizontal: -20 },
-  isiJejer: { paddingHorizontal: 14, gap: 4 },
-  hari: { alignItems: 'center', gap: 3, width: 54 },
-  tanggal: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', borderWidth: 2.5, borderColor: 'transparent' },
-  liontin: { backgroundColor: warna.kuning, borderColor: warna.tinta },
-  daftarJam: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
-  jam: { minHeight: 48, minWidth: '31%', flexGrow: 1, borderRadius: 10, borderWidth: 1.5, borderColor: '#a9b8c8', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
-  penuh: { backgroundColor: warna.kertas, borderColor: warna.kertas },
-  dipilih: { backgroundColor: warna.tinta, borderColor: warna.tinta },
-})

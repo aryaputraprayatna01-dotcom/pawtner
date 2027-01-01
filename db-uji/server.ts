@@ -5,10 +5,12 @@
 import type { Transaction } from '@electric-sql/pglite'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import { readFileSync } from 'node:fs'
+import { layaniBayar, layaniKabar, type Alat } from '../supabase/functions/_bersama/alur.ts'
+import { MidtransPalsu } from './midtrans-palsu.ts'
 import { siapkan } from './siapkan.ts'
 
 const PORT = 54321
-const { db, sebagai } = await siapkan()
+const { db, sebagai, sebagaiServer } = await siapkan()
 await db.exec(readFileSync(new URL('../supabase/seed.sql', import.meta.url), 'utf8'))
 
 type Json = Record<string, unknown>
@@ -146,6 +148,24 @@ for (const n of ['oyen', 'kinta']) {
   berkas.set(`hewan/${jalur}`, { isi: readFileSync(new URL(`../acuan/public/hewan/${n}.jpg`, import.meta.url)), tipe: 'image/jpeg' })
 }
 
+// ---------- Bayar ----------
+// Alurnya kode yang sama dengan Edge Function. Yang palsu cuma Midtrans-nya.
+const midtrans = new MidtransPalsu('kunci-uji', `http://localhost:${PORT}/bayar-palsu`)
+const alat = (uid = ''): Alat => ({
+  kunci: midtrans.kunci, ambil: midtrans.ambil,
+  server: (f, a) => sebagaiServer((t) => fungsi(t, f, a as Json)), pelanggan: (f, a) => sebagai(uid, (t) => fungsi(t, f, a as Json)),
+})
+async function halamanPalsu([order, aksi]: string[], q: IncomingMessage) {
+  const t = midtrans.transaksi.get(order)
+  if (!t) throw new Galat(404, { message: 'tagihan tidak ada' })
+  if (q.method === 'POST' && ['settlement', 'deny'].includes(aksi)) { midtrans.ubah(order, aksi); await layaniKabar(alat(), midtrans.kabar(order)) }
+  const tombol = (a: string, teks: string) => `<form method="post" action="/bayar-palsu/${order}/${a}"><button>${teks}</button></form>`
+  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Midtrans palsu</title>
+<style>body{font:18px system-ui;padding:24px;display:grid;gap:12px}button{font:inherit;padding:14px;width:100%}</style>
+<b>Midtrans palsu</b><span>Rp${t.jumlah.toLocaleString('id-ID')}, status: ${t.status ?? 'belum bayar'}</span>
+${q.method === 'POST' ? 'Tercatat. Tutup halaman ini.' : tombol('settlement', 'Lunas') + tombol('deny', 'Gagal')}`
+}
+
 createServer(async (q, r) => {
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': String(q.headers['access-control-request-headers'] ?? '*'), 'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE,OPTIONS', 'access-control-expose-headers': '*' }
   const kirim = (status: number, isi: unknown) => r.writeHead(status, { ...cors, 'content-type': 'application/json' }).end(isi === null ? 'null' : JSON.stringify(isi))
@@ -156,7 +176,9 @@ createServer(async (q, r) => {
     for await (const c of q) potong.push(c as Buffer)
     const mentah = Buffer.concat(potong)
     if (jalur[0] === 'storage') { const h = await simpanan(jalur.slice(3), url, q, mentah, r); return h === undefined ? undefined : void kirim(200, h) }
+    if (jalur[0] === 'bayar-palsu') return void r.writeHead(200, { 'content-type': 'text/html' }).end(await halamanPalsu(jalur.slice(1), q))
     const isi = JSON.parse(mentah.toString() || '{}') as Json
+    if (jalur[0] === 'functions') return void kirim(200, await layaniBayar(alat(dariToken(q).sub), isi, { nama: 'Uji', email: dariToken(q).email ?? '' }))
     if (jalur[0] === 'auth') return void kirim(200, await login(jalur[2], url, isi, q))
     const h = await sebagai(dariToken(q).sub ?? '', (t) => (jalur[2] === 'rpc' ? fungsi(t, jalur[3], isi) : tabel(t, jalur[2], url, q, isi)))
     const satu = String(q.headers.accept ?? '').includes('pgrst.object') && Array.isArray(h)

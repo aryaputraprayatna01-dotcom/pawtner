@@ -11,6 +11,15 @@ const TEKS = new Map([
   ['TERLALU_LAMA', 'Sekali nginep paling lama 30 malam, ya.'],
   ['TERLALU_BANYAK_TAHAN', 'Kamu masih punya 3 pesanan yang belum dibayar. Bayar atau batalin dulu, ya.'],
   ['TIDAK_BISA_BATAL', 'Pesanan ini nggak bisa dibatalin dari sini.'],
+  ['TAHANAN_HABIS', 'Waktunya keburu habis. Pesan lagi aja, ya.'],
+  ['SUDAH_DIBAYAR', 'Pesanan ini udah dibayar, kok.'],
+  ['ORDER_TIDAK_ADA', 'Pesanannya nggak ketemu.'],
+  ['BAYAR_GANGGUAN', 'Halaman bayarnya lagi ada gangguan. Coba lagi sebentar, ya.'],
+  ['PERSEN_BERUBAH', 'Uang yang balik barusan berubah. Cek lagi angkanya, ya.'],
+  ['SUDAH_PERNAH_GANTI', 'Jadwalnya udah pernah diganti. Cuma bisa sekali, ya.'],
+  ['TERLALU_MEPET', 'Ganti jadwal paling lambat 24 jam sebelumnya, ya.'],
+  ['TIDAK_BISA_GANTI', 'Jadwal pesanan ini nggak bisa diganti.'],
+  ['MASIH_ADA_REFUND', 'Masih ada uang yang belum balik ke kamu. Tunggu beres dulu, ya.'],
   ['MASIH_ADA_PESANAN', 'Masih ada pesanan yang jalan. Tunggu selesai dulu, ya.'],
   ['invalid_credentials', 'Email atau kata sandinya salah.'],
   ['user_already_exists', 'Email ini udah terdaftar. Masuk aja, ya.'],
@@ -22,7 +31,7 @@ const TEKS = new Map([
   ['over_request_rate_limit', 'Kebanyakan nyoba. Tunggu sebentar, ya.'],
   ['over_email_send_rate_limit', 'Kebanyakan nyoba. Tunggu sebentar, ya.'],
 ])
-const PUTUS = /network request failed|failed to fetch|fetch failed|load failed|unable to resolve host|appears to be offline|AbortError|AuthRetryableFetchError/i
+const PUTUS = /network request failed|failed to fetch|fetch failed|load failed|unable to resolve host|appears to be offline|AbortError|AuthRetryableFetchError|FunctionsFetchError/i
 
 export function pesanGalat(e: unknown): string {
   const { code = '', message = '', name = '' } = (e ?? {}) as { code?: string; message?: string; name?: string }
