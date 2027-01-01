@@ -29,6 +29,7 @@ begin
 end $$;
 
 -- Pawtner yang membatalkan: uangnya selalu balik penuh, dan pelanggan membaca alasannya.
+-- Yang sudah batal tanpa uang balik (misalnya salah ditandai tidak datang) juga bisa, asal pernah dibayar.
 create function public.admin_batalkan(p_pesanan uuid, p_alasan text) returns void language plpgsql security definer set search_path = '' as $$
 declare
   v_status text; v_jumlah int; v_alasan text := trim(coalesce(p_alasan, ''));
@@ -36,14 +37,18 @@ begin
   perform public.pastikan_admin();
   if length(v_alasan) not between 5 and 300 then raise exception 'ALASAN_KURANG'; end if;
   select status into v_status from public.pesanan where id = p_pesanan for update;
-  if v_status is null or v_status not in ('menunggu_bayar', 'dikonfirmasi', 'berjalan') then raise exception 'TIDAK_BISA_BATAL'; end if;
-  update public.pesanan set status = 'batal' where id = p_pesanan;
   select jumlah into v_jumlah from public.pembayaran where pesanan_id = p_pesanan and status = 'lunas' for update;
-  if found then
+  if v_status is null or v_status = 'selesai'
+    or (v_status = 'batal' and (v_jumlah is null or exists (select 1 from public.refund where pesanan_id = p_pesanan))) then
+    raise exception 'TIDAK_BISA_BATAL';
+  end if;
+  update public.pesanan set status = 'batal' where id = p_pesanan and status <> 'batal';
+  if v_jumlah is not null then
     insert into public.refund (pesanan_id, jumlah, persen, alasan) values (p_pesanan, v_jumlah, 100, 'Dibatalkan Pawtner: ' || v_alasan);
   end if;
   insert into public.kabar (pesanan_id, petugas_id, nama_petugas, isi)
-    values (p_pesanan, auth.uid(), (select nama from public.profil where id = auth.uid()), 'Maaf, pesanannya terpaksa kami batalin. ' || v_alasan);
+    values (p_pesanan, auth.uid(), (select nama from public.profil where id = auth.uid()),
+      case v_status when 'batal' then 'Uangmu kami balikin penuh. ' else 'Maaf, pesanannya terpaksa kami batalin. ' end || v_alasan);
 end $$;
 
 create function public.admin_pilih_petugas(p_pesanan uuid, p_petugas uuid) returns void language plpgsql security definer set search_path = '' as $$
@@ -68,8 +73,9 @@ begin
   order by r.status = 'selesai', case when r.status = 'selesai' then null else r.dibuat_pada end, r.selesai_pada desc limit 200;
 end $$;
 
--- p_tujuan: yang dilihat admin waktu mentransfer. Kalau pelanggan keburu menggantinya, tidak ditutup diam-diam.
-create function public.admin_selesai_refund(p_pesanan uuid, p_tujuan text) returns void language plpgsql security definer set search_path = '' as $$
+-- p_tujuan: ke mana uangnya benar-benar dikirim. p_lihat: isian pelanggan yang terakhir dilihat admin.
+-- Kalau pelanggan keburu menggantinya, tidak ditutup diam-diam.
+create function public.admin_selesai_refund(p_pesanan uuid, p_tujuan text, p_lihat text) returns void language plpgsql security definer set search_path = '' as $$
 declare
   v_refund public.refund; v_tujuan text := trim(coalesce(p_tujuan, ''));
 begin
@@ -77,7 +83,7 @@ begin
   select * into v_refund from public.refund where pesanan_id = p_pesanan for update;
   if not found then raise exception 'REFUND_TIDAK_ADA'; end if;
   if v_refund.status = 'selesai' then return; end if;
-  if v_refund.tujuan is not null and v_refund.tujuan <> v_tujuan then raise exception 'TUJUAN_BERUBAH'; end if;
+  if v_refund.tujuan is distinct from p_lihat then raise exception 'TUJUAN_BERUBAH'; end if;
   if length(v_tujuan) not between 8 and 200 then raise exception 'TUJUAN_KURANG'; end if;
   update public.refund set tujuan = v_tujuan, status = 'selesai', selesai_pada = now() where id = v_refund.id;
 end $$;
@@ -131,11 +137,13 @@ begin
   if not found then raise exception 'AKUN_TIDAK_ADA'; end if;
   if v_id = auth.uid() then raise exception 'PERAN_SENDIRI'; end if; -- supaya tidak ada toko tanpa admin
   update public.profil set peran = p_peran where id = v_id;
+  -- Yang dicopot tidak mungkin datang. Tugasnya muncul lagi di "belum ada yang pegang".
+  if p_peran = 'pelanggan' then update public.pesanan set petugas_id = null where petugas_id = v_id and status = 'dikonfirmasi'; end if;
 end $$;
 
-revoke execute on function public.admin_pesanan(date, date), public.admin_batalkan(uuid, text), public.admin_pilih_petugas(uuid, uuid), public.admin_refund(), public.admin_selesai_refund(uuid, text),
+revoke execute on function public.admin_pesanan(date, date), public.admin_batalkan(uuid, text), public.admin_pilih_petugas(uuid, uuid), public.admin_refund(), public.admin_selesai_refund(uuid, text, text),
   public.admin_laporan(date), public.admin_vaksin(), public.admin_nilai_vaksin(uuid, text), public.admin_petugas(), public.admin_atur_peran(text, text) from public, anon;
-grant execute on function public.admin_pesanan(date, date), public.admin_batalkan(uuid, text), public.admin_pilih_petugas(uuid, uuid), public.admin_refund(), public.admin_selesai_refund(uuid, text),
+grant execute on function public.admin_pesanan(date, date), public.admin_batalkan(uuid, text), public.admin_pilih_petugas(uuid, uuid), public.admin_refund(), public.admin_selesai_refund(uuid, text, text),
   public.admin_laporan(date), public.admin_vaksin(), public.admin_nilai_vaksin(uuid, text), public.admin_petugas(), public.admin_atur_peran(text, text) to authenticated;
 
 -- ---------- Katalog ----------
@@ -192,6 +200,17 @@ begin
     or not exists (select 1 from public.jam_grooming j where j.lokasi_id = s.lokasi_id
       and j.hari = extract(dow from s.mulai at time zone 'Asia/Jakarta') and j.jam = (s.mulai at time zone 'Asia/Jakarta')::time));
 end $$;
+-- Jam tutup dan hari libur tidak ditampilkan, supaya tidak terlihat "penuh".
+create or replace function public.ketersediaan_slot(p_lokasi uuid, p_dari date, p_sampai date)
+returns table (slot_id uuid, mulai timestamptz, sisa int) language sql stable security definer set search_path = '' as $$
+  select s.id, s.mulai, s.kapasitas - count(pg.pesanan_id)::int
+  from public.slot_grooming s
+  left join (public.pesanan_grooming pg join public.pesanan p on p.id = pg.pesanan_id and public.pesanan_aktif(p)) on pg.slot_id = s.id
+  where s.lokasi_id = p_lokasi and s.kapasitas > 0
+    and s.mulai >= p_dari::timestamp at time zone 'Asia/Jakarta'
+    and s.mulai < (least(p_sampai, p_dari + 92) + 1)::timestamp at time zone 'Asia/Jakarta'
+  group by s.id order by s.mulai $$;
+
 revoke execute on function public.perbarui_slot() from public, anon, authenticated;
 create function public.pola_berubah() returns trigger language plpgsql security definer set search_path = '' as $$
 begin

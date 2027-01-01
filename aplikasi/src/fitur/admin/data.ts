@@ -38,5 +38,5 @@ export function useUbah() {
   })
 }
 
-/** '95.000' -> 95000. Null kalau bukan bilangan bulat. */
-export const bacaAngka = (t: string) => (/^\d{1,9}$/.test(t.trim().replaceAll('.', '')) ? Number(t.trim().replaceAll('.', '')) : null)
+/** '95.000' -> 95000. Titik cuma pemisah ribuan, jadi '4.5' ditolak, bukan jadi 45. */
+export const bacaAngka = (t: string) => (/^(\d{1,9}|\d{1,3}(\.\d{3}){1,2})$/.test(t.trim()) ? Number(t.trim().replaceAll('.', '')) : null)

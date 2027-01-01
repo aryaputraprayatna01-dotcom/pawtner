@@ -1,4 +1,5 @@
-import { screen, userEvent, waitFor, within } from '@testing-library/react-native'
+import { focusManager } from '@tanstack/react-query'
+import { act, screen, userEvent, waitFor, within } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { renderRouter } from 'expo-router/testing-library'
 import HariIni from '@/app/(pelanggan)/admin/index'
@@ -27,7 +28,7 @@ beforeEach(() => {
 })
 afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks() })
 
-test('angka rupiah: titik boleh, selain itu tidak', () => { expect(['95.000', '95000', ' 2 ', '', '-5', '9,5', 'abc', '0'].map(bacaAngka)).toEqual([95000, 95000, 2, null, null, null, null, 0]) })
+test('angka rupiah: titik boleh, selain itu tidak', () => { expect(['95.000', '1.250.000', '95000', ' 2 ', '', '-5', '9,5', '4.5', '95.00', 'abc', '0'].map(bacaAngka)).toEqual([95000, 1250000, 95000, 2, null, null, null, null, null, null, 0]) })
 test('tombol admin cuma buat admin', async () => {
   await renderRouter('./src/app', { initialUrl: '/akun' }); expect(await screen.findByRole('button', { name: 'Buka admin' })).toBeOnTheScreen()
 })
@@ -46,11 +47,17 @@ test('semua beres', async () => { await tampil(<HariIni />); expect(await screen
 
 test('refund: tujuan yang tampil ikut dikirim, setelah ditanya dulu', async () => {
   jawab('admin_refund', [refund()]); await tampil(<Uang />); await tekan('Udah ditransfer'); expect(await screen.findByText('Rp47.500 ke BCA 111222333 Naya.')).toBeOnTheScreen(); expect(terpanggil('admin_selesai_refund')).toEqual([])
-  await tekan('Ya, udah kukirim'); expect(terpanggil('admin_selesai_refund')).toEqual([{ p_pesanan: 'p1', p_tujuan: 'BCA 111222333 Naya' }])
+  await tekan('Ya, udah kukirim'); expect(terpanggil('admin_selesai_refund')).toEqual([{ p_pesanan: 'p1', p_tujuan: 'BCA 111222333 Naya', p_lihat: 'BCA 111222333 Naya' }])
 })
 test('refund tanpa tujuan: admin mengetiknya dulu', async () => {
   jawab('admin_refund', [refund({ tujuan: null })]); await tampil(<Uang />); await tekan('Udah ditransfer'); expect(screen.getByText('Tulis bank atau e-wallet, nomornya, dan atas nama siapa.')).toBeOnTheScreen()
-  await isi('Ditransfer ke mana?', 'DANA 0812333444 Naya'); await tekan('Udah ditransfer'); await tekan('Ya, udah kukirim'); expect(terpanggil('admin_selesai_refund')).toEqual([{ p_pesanan: 'p1', p_tujuan: 'DANA 0812333444 Naya' }])
+  await isi('Ditransfer ke mana?', 'DANA 0812333444 Naya'); await tekan('Udah ditransfer'); await tekan('Ya, udah kukirim'); expect(terpanggil('admin_selesai_refund')).toEqual([{ p_pesanan: 'p1', p_tujuan: 'DANA 0812333444 Naya', p_lihat: null }])
+})
+test('tujuan berganti selagi admin di aplikasi bank: ditanya transfernya ke yang mana', async () => {
+  jawab('admin_refund', [refund()]); await tampil(<Uang />); await screen.findByText('BCA 111222333 Naya'); jawab('admin_refund', [refund({ tujuan: 'DANA 0812000111 Naya' })]); await act(async () => { focusManager.setFocused(false); focusManager.setFocused(true) })
+  expect(await screen.findByText('Pelanggan barusan ganti tujuannya. Kamu transfer ke yang mana?')).toBeOnTheScreen(); await tekan('Udah ditransfer'); expect(screen.getByText('Pilih dulu yang mana.')).toBeOnTheScreen()
+  await user.press(screen.getByRole('radio', { name: 'BCA 111222333 Naya' })); await tekan('Udah ditransfer'); await tekan('Ya, udah kukirim')
+  expect(terpanggil('admin_selesai_refund')).toEqual([{ p_pesanan: 'p1', p_tujuan: 'BCA 111222333 Naya', p_lihat: 'DANA 0812000111 Naya' }]); focusManager.setFocused(undefined)
 })
 test('tujuan keburu diganti pelanggan: diberi tahu, lembarnya tetap terbuka', async () => {
   jawab('admin_refund', [refund()]); tolak('admin_selesai_refund', { message: 'TUJUAN_BERUBAH' }); await tampil(<Uang />); await tekan('Udah ditransfer'); await tekan('Ya, udah kukirim')
@@ -75,6 +82,12 @@ test('pesanan: batal minta alasan, dan menyebut uang yang balik', async () => {
   jawab('admin_pesanan', [pesanan()]); await tampil(<Pesanan />); await tekan(/^Kinta/); await tekan('Batalin pesanan'); expect(screen.getByText('Uangnya balik penuh, Rp145.000. Pelanggan ikut baca alasannya.')).toBeOnTheScreen()
   await tekan('Ya, batalin'); expect(screen.getByText('Tulis alasannya dulu, soalnya pelanggan ikut baca.')).toBeOnTheScreen(); expect(terpanggil('admin_batalkan')).toEqual([])
   await isi('Alasannya', 'AC ruang mandi rusak.'); await tekan('Ya, batalin'); expect(terpanggil('admin_batalkan')).toEqual([{ p_pesanan: 'p1', p_alasan: 'AC ruang mandi rusak.' }])
+})
+test('pesanan yang ditutup karena nggak datang: uangnya masih bisa dibalikkan', async () => {
+  jawab('admin_pesanan', [pesanan({ status: 'batal' })]); await tampil(<Pesanan />); await tekan(/^Kinta/); await tekan('Balikin uangnya penuh'); await isi('Alasannya', 'Petugas kami keliru.'); await tekan('Ya, balikin'); expect(terpanggil('admin_batalkan')).toEqual([{ p_pesanan: 'p1', p_alasan: 'Petugas kami keliru.' }])
+})
+test('pesanan yang batal dan uangnya sudah diurus tidak punya tombol lagi', async () => {
+  jawab('admin_pesanan', [pesanan({ status: 'batal', refund_jumlah: 72500, refund_status: 'manual' })]); await tampil(<Pesanan />); await tekan(/^Kinta/); expect(await screen.findByText('Rp72.500 belum dibalikin. Buka menu Uang.')).toBeOnTheScreen(); expect(screen.queryByRole('button', { name: 'Balikin uangnya penuh' })).toBeNull()
 })
 test('pesanan: ganti rentang tanggal', async () => {
   await tampil(<Pesanan />); expect(await screen.findByText('Nggak ada pesanan di rentang ini.')).toBeOnTheScreen(); await user.press(screen.getByRole('radio', { name: '30 hari lalu' }))

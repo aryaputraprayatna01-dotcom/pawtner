@@ -10,6 +10,7 @@ import { Halaman } from '@/ui/Halaman'
 import { Galat, Isian } from '@/ui/Isian'
 import { Keadaan } from '@/ui/Keadaan'
 import { Lembar } from '@/ui/Lembar'
+import { Pilihan } from '@/ui/Pilihan'
 import { Teks } from '@/ui/Teks'
 import { Tombol } from '@/ui/Tombol'
 
@@ -29,29 +30,39 @@ export default function Uang() {
 
 function Kartu({ refund: r }: { refund: Refund }) {
   const [ketik, setKetik] = useState('')
-  const [kurang, setKurang] = useState(false)
+  const [salah, setSalah] = useState<string>()
+  const [awal] = useState(r.tujuan) // yang pertama dilihat admin, mungkin sudah dipakai mentransfer
+  const [pilih, setPilih] = useState('')
   // Disalin waktu lembarnya dibuka: kalau pelanggan mengganti tujuannya sesudah itu, database yang menolak.
-  const [tanya, setTanya] = useState<string>()
+  const [tanya, setTanya] = useState<{ tujuan: string; lihat: string | null }>()
   const ubah = useUbah()
+  const lama = awal ?? ketik.trim(), berganti = r.tujuan !== null && lama !== '' && lama !== r.tujuan
   const buka = () => {
-    const tujuan = r.tujuan ?? ketik.trim()
-    setKurang(tujuan.length < 8)
-    if (tujuan.length >= 8) { ubah.reset(); setTanya(tujuan) }
+    const tujuan = berganti ? pilih : r.tujuan ?? ketik.trim()
+    const s = berganti && !pilih ? 'Pilih dulu yang mana.' : tujuan.length < 8 ? pesanGalat({ message: 'TUJUAN_KURANG' }) : undefined
+    setSalah(s)
+    if (!s) { ubah.reset(); setTanya({ tujuan, lihat: r.tujuan }) }
   }
   return (
     <View style={gaya.kartu}>
       <Teks jenis="h1">{rupiah(r.jumlah)}</Teks>
       <Teks>{r.nama_pemilik ?? 'Akunnya udah dihapus'}, pesanan {r.nama_hewan}</Teks>
-      <Teks jenis="kecil">{r.alasan} ({r.persen}%), {tulisTanggal(hariIni(new Date(r.dibuat_pada)))}</Teks>
-      {r.tujuan ? <Teks selectable jenis="tebal">{r.tujuan}</Teks>
-        : <Isian label="Ditransfer ke mana?" value={ketik} onChangeText={setKetik} maxLength={200} ket="Pelanggan belum ngisi. Tanya dulu, terus tulis di sini." salah={kurang ? pesanGalat({ message: 'TUJUAN_KURANG' }) : undefined} />}
+      <Teks jenis="kecil">{r.persen}%, {tulisTanggal(hariIni(new Date(r.dibuat_pada)))}. {r.alasan}</Teks>
+      {berganti ? (
+        <>
+          <Teks role="alert" style={{ color: warna.merah, fontFamily: huruf.sedang }}>Pelanggan barusan ganti tujuannya. Kamu transfer ke yang mana?</Teks>
+          <Pilihan label="Yang dipakai" nilai={pilih} daftar={[[lama, lama], [r.tujuan!, r.tujuan!]]} onPilih={setPilih} />
+          <Galat teks={salah} />
+        </>
+      ) : r.tujuan ? <Teks selectable jenis="tebal">{r.tujuan}</Teks>
+        : <Isian label="Ditransfer ke mana?" value={ketik} onChangeText={setKetik} maxLength={200} ket="Pelanggan belum ngisi. Tanya dulu, terus tulis di sini." salah={salah} />}
       <Tombol label="Udah ditransfer" onPress={buka} />
       {r.telepon && <Tombol label={`Telepon ${r.nama_pemilik ?? 'pelanggan'}`} jenis="garis" onPress={() => { void Linking.openURL(`tel:${r.telepon}`) }} />}
       <Lembar buka={tanya !== undefined} tutup={() => setTanya(undefined)} judul="Udah beneran ditransfer?">
-        <Teks jenis="tebal">{rupiah(r.jumlah)} ke {tanya}.</Teks>
+        <Teks jenis="tebal">{rupiah(r.jumlah)} ke {tanya?.tujuan}.</Teks>
         <Teks>Pelanggan bakal lihat tulisan uangnya udah dikirim.</Teks>
         <Galat teks={ubah.isError ? pesanGalat(ubah.error) : undefined} />
-        <Tombol label="Ya, udah kukirim" sibuk={ubah.isPending} onPress={() => ubah.mutate(() => supabase.rpc('admin_selesai_refund', { p_pesanan: r.pesanan_id, p_tujuan: tanya }), { onSuccess: () => setTanya(undefined) })} />
+        <Tombol label="Ya, udah kukirim" sibuk={ubah.isPending} onPress={() => ubah.mutate(() => supabase.rpc('admin_selesai_refund', { p_pesanan: r.pesanan_id, p_tujuan: tanya!.tujuan, p_lihat: tanya!.lihat }), { onSuccess: () => setTanya(undefined) })} />
         <Tombol label="Belum" jenis="garis" onPress={() => setTanya(undefined)} />
       </Lembar>
     </View>

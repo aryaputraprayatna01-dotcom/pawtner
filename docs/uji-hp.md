@@ -31,3 +31,12 @@ Cara buka: di `aplikasi/` jalankan `npx expo start`, lalu pindai QR-nya dari apl
 | 18 | Pesan grooming, bayar BCA VA lewat simulator | Balik ke Pawtner, tertulis "Udah pasti" | lolos, 1 Januari 2027, Infinix, laporan pemilik | belum |
 | 19 | Batal setelah lunas | Jumlah yang balik ditulis dulu, lalu "Udah dibatalin" | lolos, 1 Januari 2027, Infinix, Rp47.500 dari Rp95.000 (50%), dari foto layar | belum |
 | 20 | Isi tujuan uang balik | Tertulis "Dikirim ke: ..." dan bisa diubah | belum | belum |
+
+## Petugas, kabar, admin
+
+| # | Yang dicoba | Harusnya | Android | iPhone |
+|---|---|---|---|---|
+| 21 | Petugas: ambil foto dari kamera, kirim kabar | Pelanggan melihat foto dan tulisannya | belum | belum |
+| 22 | Petugas: mulai, lalu selesai | Status di HP pelanggan ikut berubah | belum | belum |
+| 23 | Admin: batalkan pesanan lunas, tandai uangnya sudah ditransfer | Pelanggan membaca alasannya, lalu "udah kami kirim" | belum | belum |
+| 24 | Keyboard di form kabar dan alasan batal | Isian tidak ketutup keyboard | belum | belum |

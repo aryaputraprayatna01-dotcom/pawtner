@@ -35,6 +35,6 @@ test('beranda memakai kabar terbaru waktu nginep', async () => {
   jawab('kabar', [kabar({})]); await tampil(<Beranda />); expect(await screen.findByText('Habis main tali langsung rebahan.')).toBeOnTheScreen(); expect(screen.getByText('Oyen lagi nginep.')).toBeOnTheScreen()
 })
 test('hapus akun ikut menghapus foto kabar', async () => {
-  aturSesi(SESI_NAYA); jawab('kabar', [{ foto_path: 'p1/a.jpg' }, { foto_path: null }]); await hapusAkun()
-  expect(supabase.storage.from.mock.calls).toEqual(expect.arrayContaining([['kabar']])); expect(supabase.storage.from('kabar').remove).toHaveBeenCalledWith(['p1/a.jpg'])
+  aturSesi(SESI_NAYA); jawab('pesanan_saya', [{ ...nginep, status_tampil: 'selesai' }]); await hapusAkun() // satu folder per pesanan, termasuk foto yang kabarnya gagal terkirim
+  expect(supabase.storage.from.mock.calls).toEqual(expect.arrayContaining([['kabar']])); expect(supabase.storage.from('kabar').remove).toHaveBeenCalledWith(['p1/oyen.jpg'])
 })

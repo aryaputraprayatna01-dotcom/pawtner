@@ -55,6 +55,7 @@ function Isi({ pesanan: p }: { pesanan: PesananAdmin }) {
   const [alasan, setAlasan] = useState<string>() // undefined: belum mau membatalkan
   const [kurang, setKurang] = useState(false)
   const bisa = ['dikonfirmasi', 'berjalan'].includes(p.status)
+  const susulan = p.status === 'batal' && p.bayar_status === 'lunas' && p.refund_jumlah === null // misalnya salah ditandai nggak datang
   const batalkan = () => {
     const isi = (alasan ?? '').trim()
     setKurang(isi.length < 5)
@@ -68,11 +69,12 @@ function Isi({ pesanan: p }: { pesanan: PesananAdmin }) {
       {p.telepon && <Tombol label={`Telepon ${p.nama_pemilik ?? 'pelanggan'}`} jenis="garis" onPress={() => { void Linking.openURL(`tel:${p.telepon}`) }} />}
       {bisa && petugas.length > 0 && <Pilihan label="Dipegang siapa?" nilai={p.petugas_id ?? ''} daftar={petugas.map((x) => [x.id, x.nama] as const)} onPilih={(id) => pilih.mutate(() => supabase.rpc('admin_pilih_petugas', { p_pesanan: p.id, p_petugas: id }))} />}
       <Galat teks={pilih.isError ? pesanGalat(pilih.error) : batal.isError ? pesanGalat(batal.error) : undefined} />
-      {(bisa || p.status === 'menunggu_bayar') && (alasan === undefined ? <Tombol label="Batalin pesanan" jenis="teks" onPress={() => setAlasan('')} /> : (
+      {susulan && <Teks>Uangnya belum dibalikin sama sekali.</Teks>}
+      {(bisa || susulan || p.status === 'menunggu_bayar') && (alasan === undefined ? <Tombol label={susulan ? 'Balikin uangnya penuh' : 'Batalin pesanan'} jenis="teks" onPress={() => setAlasan('')} /> : (
         <>
           <Teks>{p.bayar_status === 'lunas' ? `Uangnya balik penuh, ${rupiah(p.total)}. Pelanggan ikut baca alasannya.` : 'Belum dibayar, jadi nggak ada uang yang balik. Pelanggan ikut baca alasannya.'}</Teks>
           <Isian label="Alasannya" value={alasan} onChangeText={setAlasan} maxLength={300} placeholder="Contoh: AC ruang mandinya rusak." salah={kurang ? pesanGalat({ message: 'ALASAN_KURANG' }) : undefined} />
-          <Tombol label="Ya, batalin" onPress={batalkan} sibuk={batal.isPending} />
+          <Tombol label={susulan ? 'Ya, balikin' : 'Ya, batalin'} onPress={batalkan} sibuk={batal.isPending} />
           <Tombol label="Nggak jadi" jenis="garis" onPress={() => setAlasan(undefined)} />
         </>
       ))}

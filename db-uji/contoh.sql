@@ -29,3 +29,7 @@ select p.id, h.id, h.nama, pg.id, pg.nama, s.id
 from p, public.hewan h, public.paket_grooming pg, public.slot_grooming s
 where h.nama = 'Kinta' and pg.nama = 'Paket bulu rontok' and pg.berat_max = 15
   and s.mulai = ((now() at time zone 'Asia/Jakarta')::date + 15 + time '09:00') at time zone 'Asia/Jakarta';
+
+insert into public.pembayaran (pesanan_id, order_id, jumlah, status, metode, dibayar_pada) select id, 'PWT-' || id, total, 'lunas', 'SP', now() from public.pesanan;
+-- Satu catatan vaksin baru buat dicoba admin.
+insert into public.vaksin (hewan_id, jenis, diberikan_pada, berlaku_sampai) select id, 'rabies', date '2026-12-20', date '2027-12-20' from public.hewan where nama = 'Kinta';

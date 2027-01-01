@@ -44,18 +44,16 @@ export async function hapusAkun() {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) return
   cek(await supabase.rpc('cek_hapus_akun')) // sebelum foto, supaya yang ditolak tidak kehilangan fotonya
-  for (const nama of ['hewan', 'vaksin']) {
-    const bucket = supabase.storage.from(nama)
-    const { data: isi, error: galat } = await bucket.list(session.user.id, { limit: 1000 })
-    cek({ error: galat })
-    if (isi?.length) cek(await bucket.remove(isi.map((b) => `${session.user.id}/${b.name}`)))
-  }
-  const { data: pesanan, error } = await supabase.from('pesanan_saya').select('id')
+  const { data: pesanan, error } = await supabase.from('pesanan_saya').select('id, status_tampil')
   cek({ error })
-  const { data: kabar, error: galatKabar } = await supabase.from('kabar').select('foto_path').in('pesanan_id', (pesanan ?? []).map((p) => p.id))
-  cek({ error: galatKabar })
-  const foto = (kabar ?? []).flatMap((k) => (k.foto_path ? [k.foto_path as string] : []))
-  if (foto.length) cek(await supabase.storage.from('kabar').remove(foto))
+  // Foto kabar ada di folder pesanannya. Yang belum pernah jalan tidak punya foto.
+  const kabar = (pesanan ?? []).filter((p) => ['selesai', 'batal'].includes(p.status_tampil)).map((p) => ['kabar', p.id as string])
+  for (const [nama, folder] of [['hewan', session.user.id], ['vaksin', session.user.id], ...kabar]) {
+    const bucket = supabase.storage.from(nama)
+    const { data: isi, error: galat } = await bucket.list(folder, { limit: 1000 })
+    cek({ error: galat })
+    if (isi?.length) cek(await bucket.remove(isi.map((b) => `${folder}/${b.name}`)))
+  }
   cek(await supabase.rpc('hapus_akun'))
   await keluar()
 }

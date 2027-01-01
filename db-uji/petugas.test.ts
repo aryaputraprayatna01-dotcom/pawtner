@@ -65,11 +65,13 @@ test('mulai dua kali aman, petugas kedua tidak merebut', async () => {
   expect(await u.galat(mulai(id, tari))).toBe('TUGAS_BELUM_BISA'); expect((await tugas())[0].nama_petugas).toBe('Raka')
   expect((await satu(`select count(*)::int n from riwayat_status where pesanan_id = $1 and status = 'berjalan'`, [id])).n).toBe(1)
 })
-test('tidak bisa mulai sebelum harinya, setelah batal, atau setelah harusnya pulang', async () => {
+test('tidak bisa mulai sebelum harinya atau setelah batal', async () => {
   expect(await u.galat(mulai(await lunasNginep(1)))).toBe('TUGAS_BELUM_BISA')
   const batal = await lunasNginep(-9); await ubahStatus(batal, 'batal'); expect(await u.galat(mulai(batal))).toBe('TUGAS_BELUM_BISA')
-  expect(await u.galat(mulai(await lunasNginep(-20, 2)))).toBe('TUGAS_BELUM_BISA')
   expect(await u.galat(mulai(await lunasMandi(`now() + interval '2 days'`)))).toBe('TUGAS_BELUM_BISA')
+})
+test('petugas lupa menekan mulai: masih bisa dimulai dan diselesaikan walau harusnya sudah pulang', async () => {
+  const id = await lunasNginep(-1, 1); await mulai(id); await kirim(id, 'Udah dijemput.'); await selesai(id); expect(await status(id)).toBe('selesai')
 })
 test('selesai cuma setelah dimulai, dan diulang pun aman', async () => {
   const id = await lunasNginep(0); expect(await u.galat(selesai(id))).toBe('TUGAS_BELUM_BISA')
@@ -93,14 +95,25 @@ test('foto kabar: petugas mengunggah, pemilik melihat, yang lain tidak', async (
   const lihat = (uid: string) => panggil(uid, `select name from storage.objects where bucket_id = 'kabar'`)
   expect(await lihat(naya)).toHaveLength(1); expect(await lihat(raka)).toHaveLength(1); expect(await lihat(dimas)).toEqual([])
 })
-test('petugas melihat foto anabul, tapi bukan buku vaksin', async () => {
-  await u.db.query(`insert into storage.objects (bucket_id, name) values ('hewan', $1), ('vaksin', $1)`, [`${naya}/a.jpg`])
-  expect(await panggil(raka, 'select bucket_id from storage.objects')).toEqual([{ bucket_id: 'hewan' }])
+test('petugas cuma melihat foto anabul yang sedang diurus, dan bukan buku vaksin', async () => {
+  await u.db.query(`insert into storage.objects (bucket_id, name) values ('hewan', $1), ('vaksin', $1), ('hewan', $2)`, [`${naya}/a.jpg`, `${dimas}/b.jpg`])
+  await u.db.query(`update hewan set foto_path = case when id = $1 then $2 else $3 end where id in ($1, $4)`, [oyen, `${naya}/a.jpg`, `${dimas}/b.jpg`, bubu])
+  const lihat = () => panggil(raka, 'select bucket_id, name from storage.objects'); expect(await lihat()).toEqual([])
+  const id = await lunasNginep(0); expect(await lihat()).toEqual([{ bucket_id: 'hewan', name: `${naya}/a.jpg` }]); await ubahStatus(id, 'batal'); expect(await lihat()).toEqual([])
+})
+test('setelah tugasnya lewat, petugas tidak bisa membaca kabar dan fotonya lagi, pemilik tetap bisa', async () => {
+  const id = await lunasNginep(0); await mulai(id); await kirim(id, 'Tidur.', `${id}/a.jpg`); await u.db.query(`insert into storage.objects (bucket_id, name) values ('kabar', $1)`, [`${id}/a.jpg`]); await selesai(id)
+  const n = async (uid: string) => [(await panggil(uid, 'select id from kabar')).length, (await panggil(uid, 'select name from storage.objects')).length]
+  expect(await n(raka)).toEqual([1, 1]); await u.db.query(`update riwayat_status set pada = now() - interval '2 days'`); expect(await n(raka)).toEqual([0, 0]); expect(await n(naya)).toEqual([1, 1])
 })
 test('kabar yang sama dalam 5 menit tidak dobel', async () => {
   const id = await lunasNginep(0); await mulai(id); await kirim(id, 'Tidur siang.'); await kirim(id, 'Tidur siang.')
   const n = async () => (await satu('select count(*)::int n from kabar')).n; expect(await n()).toBe(1)
   await u.db.query(`update kabar set dibuat_pada = now() - interval '6 minutes'`); await kirim(id, 'Tidur siang.'); expect(await n()).toBe(2)
+})
+test('kabar yang dilengkapi lalu dikirim ulang tidak dibuang', async () => {
+  const id = await lunasNginep(0); await mulai(id); await kirim(id, 'Udah makan.'); await kirim(id, 'Udah makan.', `${id}/a.jpg`, 4.7); await kirim(id, 'Udah makan.', `${id}/a.jpg`, 4.7)
+  expect((await panggil(naya, 'select foto_path, berat_kg from kabar order by dibuat_pada desc'))).toEqual([{ foto_path: `${id}/a.jpg`, berat_kg: '4.7' }, { foto_path: null, berat_kg: null }])
 })
 test('kabar kosong dan foto dari folder lain ditolak', async () => {
   const id = await lunasNginep(0); await mulai(id)

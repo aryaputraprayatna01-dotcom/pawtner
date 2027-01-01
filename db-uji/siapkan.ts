@@ -31,7 +31,9 @@ export type Uji = {
 let induk: Promise<PGlite> | undefined
 let terakhir: PGlite | undefined
 
-async function buatInduk() {
+/** Database kosong dengan semua migrasi. Waktu uji, salinannya sudah dibuat sekali oleh induk.ts. */
+export async function buatInduk() {
+  if (process.env.INDUK_UJI) return PGlite.create({ loadDataDir: new Blob([readFileSync(process.env.INDUK_UJI)]) })
   const db = new PGlite()
   await db.exec(TIRUAN)
   for (const nama of readdirSync(MIGRASI).filter((n) => n.endsWith('.sql')).sort()) {
@@ -40,7 +42,7 @@ async function buatInduk() {
   return db
 }
 
-/** Database baru yang bersih untuk tiap uji. Migrasi cuma dijalankan sekali per berkas. */
+/** Database baru yang bersih untuk tiap uji. Migrasi cuma dijalankan sekali. */
 export async function siapkan(): Promise<Uji> {
   induk ??= buatInduk()
   await terakhir?.close() // tiap salinan makan puluhan MB, jadi yang lama ditutup

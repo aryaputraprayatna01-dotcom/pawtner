@@ -23,7 +23,7 @@ test('pelanggan dan petugas ditolak di semua fungsi admin', async () => {
   const id = await inapLunas(), kosong = '00000000-0000-4000-8000-000000000000'
   const semua: [string, unknown[]][] = [
     [`select * from admin_pesanan(${HARI}, ${HARI} + 30)`, []], ['select admin_batalkan($1, $2)', [id, 'AC rusak berat']], ['select admin_pilih_petugas($1, $2)', [id, raka]], ['select * from admin_refund()', []],
-    ['select admin_selesai_refund($1, $2)', [id, 'BCA 12345678']], ['select * from admin_vaksin()', []], [`select admin_nilai_vaksin($1, 'ditolak')`, [kosong]], ['select * from admin_petugas()', []],
+    ['select admin_selesai_refund($1, $2, null)', [id, 'BCA 12345678']], ['select * from admin_vaksin()', []], [`select admin_nilai_vaksin($1, 'ditolak')`, [kosong]], ['select * from admin_petugas()', []],
     [`select admin_atur_peran('naya@contoh.id', 'admin')`, []], [`select * from admin_laporan(${HARI})`, []],
   ]
   for (const uid of [naya, raka]) for (const [sql, p] of semua) expect(await u.galat(panggil(uid, sql, p)), sql).toBe('BUKAN_ADMIN')
@@ -53,6 +53,12 @@ test('batal oleh Pawtner: balik 100% walau mepet, pelanggan dapat alasannya', as
   expect((await panggil(naya, 'select isi, nama_petugas from kabar'))[0]).toEqual({ isi: 'Maaf, pesanannya terpaksa kami batalin. AC kamarnya rusak.', nama_petugas: 'Wulan' })
   expect(await u.galat(batal(id))).toBe('TIDAK_BISA_BATAL')
 })
+test('salah ditandai nggak datang: admin bisa membalikkan uangnya penuh, sekali', async () => {
+  const id = await inapLunas(); await u.db.query(`update pesanan_penitipan set masuk = ${HARI} - 1, pulang = ${HARI} + 1 where pesanan_id = $1`, [id]); await panggil(raka, 'select tidak_datang($1)', [id])
+  await batal(id, 'Petugas kami keliru.'); expect(await satu('select jumlah, persen from refund')).toEqual({ jumlah: 190000, persen: 100 })
+  expect((await panggil(naya, 'select isi from kabar order by dibuat_pada desc, isi desc limit 1'))[0].isi).toBe('Uangmu kami balikin penuh. Petugas kami keliru.'); expect(await u.galat(batal(id))).toBe('TIDAK_BISA_BATAL')
+})
+test('yang batal tanpa pernah dibayar tidak bisa dibalikkan uangnya', async () => { const p = await nginep(naya, oyen, 18, 20); await batal(p.id); expect(await u.galat(batal(p.id))).toBe('TIDAK_BISA_BATAL') })
 test('yang sedang jalan juga bisa dibatalkan, yang selesai tidak', async () => {
   const id = await inapLunas(); await ubahStatus(id, 'berjalan'); await batal(id); expect((await satu('select persen from refund')).persen).toBe(100)
   const b = await inapLunas(25, 27); await ubahStatus(b, 'selesai'); expect(await u.galat(batal(b))).toBe('TIDAK_BISA_BATAL')
@@ -68,14 +74,21 @@ test('pilih petugas: cuma akun petugas atau admin', async () => {
   expect(await u.galat(admin('select admin_pilih_petugas($1, $2)', [id, dimas]))).toBe('AKUN_TIDAK_ADA'); await admin('select admin_pilih_petugas($1, null)', [id]); expect((await satu('select petugas_id from pesanan')).petugas_id).toBeNull()
 })
 test('refund ditandai selesai cuma kalau tujuannya masih yang dilihat admin', async () => {
-  const id = await inapLunas(); await batal(id); const beres = (t: string | null) => admin('select admin_selesai_refund($1, $2)', [id, t])
+  const id = await inapLunas(); await batal(id); const beres = (t: string, lihat = t) => admin('select admin_selesai_refund($1, $2, $3)', [id, t, lihat])
   await panggil(naya, 'select isi_tujuan_refund($1, $2)', [id, 'BCA 111222333 Naya']); expect((await admin('select * from admin_refund()'))[0]).toMatchObject({ jumlah: 190000, tujuan: 'BCA 111222333 Naya', nama_hewan: 'Oyen', nama_pemilik: 'Naya' })
   await panggil(naya, 'select isi_tujuan_refund($1, $2)', [id, 'DANA 0812000111 Naya']); expect(await u.galat(beres('BCA 111222333 Naya'))).toBe('TUJUAN_BERUBAH')
   await beres('DANA 0812000111 Naya'); await beres('DANA 0812000111 Naya'); expect((await satu('select status, selesai_pada is not null s from refund'))).toEqual({ status: 'selesai', s: true })
   expect(await u.galat(panggil(naya, 'select isi_tujuan_refund($1, $2)', [id, 'BCA 999888777 X']))).toBe('REFUND_TIDAK_ADA')
 })
+test('sudah transfer ke tujuan lama waktu pelanggan menggantinya: yang dicatat tujuan yang dipakai', async () => {
+  const id = await inapLunas(); await batal(id); await panggil(naya, 'select isi_tujuan_refund($1, $2)', [id, 'DANA 0812000111 Naya'])
+  await admin('select admin_selesai_refund($1, $2, $3)', [id, 'BCA 111222333 Naya', 'DANA 0812000111 Naya']); expect(await satu('select status, tujuan from refund')).toEqual({ status: 'selesai', tujuan: 'BCA 111222333 Naya' })
+})
+test('pelanggan mengisi tujuan selagi admin mengetik: tidak ditimpa diam-diam', async () => {
+  const id = await inapLunas(); await batal(id); await panggil(naya, 'select isi_tujuan_refund($1, $2)', [id, 'DANA 0812000111 Naya']); expect(await u.galat(admin('select admin_selesai_refund($1, $2, null)', [id, 'BCA 111222333 Naya']))).toBe('TUJUAN_BERUBAH')
+})
 test('tujuan yang belum diisi pelanggan diketik admin', async () => {
-  const id = await inapLunas(); await batal(id); const beres = (t: string | null) => admin('select admin_selesai_refund($1, $2)', [id, t])
+  const id = await inapLunas(); await batal(id); const beres = (t: string | null) => admin('select admin_selesai_refund($1, $2, null)', [id, t])
   expect(await u.galat(beres(null))).toBe('TUJUAN_KURANG'); await beres(' GoPay 0812333444 Naya '); expect((await satu('select tujuan from refund')).tujuan).toBe('GoPay 0812333444 Naya')
 })
 
@@ -93,7 +106,7 @@ test('admin melihat foto buku vaksin, petugas tidak', async () => {
 test('atur peran lewat email, tidak bisa menurunkan diri sendiri', async () => {
   const atur = (e: string, p: string) => admin('select admin_atur_peran($1, $2)', [e, p])
   await atur(' DIMAS@contoh.id ', 'petugas'); expect((await admin('select nama, email, peran from admin_petugas()')).map((x) => x.nama)).toEqual(['Dimas', 'Raka', 'Wulan'])
-  expect(await panggil(dimas, 'select * from tugas()')).toEqual([]); await atur('dimas@contoh.id', 'pelanggan'); expect(await u.galat(panggil(dimas, 'select * from tugas()'))).toBe('BUKAN_PETUGAS')
+  expect(await panggil(dimas, 'select * from tugas()')).toEqual([]); const id = await inapLunas(); await u.db.query('update pesanan set petugas_id = $1', [dimas]); await atur('dimas@contoh.id', 'pelanggan'); expect(await u.galat(panggil(dimas, 'select * from tugas()'))).toBe('BUKAN_PETUGAS'); expect((await satu('select petugas_id from pesanan where id = $1', [id])).petugas_id).toBeNull()
   expect(await u.galat(atur('asing@contoh.id', 'petugas'))).toBe('AKUN_TIDAK_ADA'); expect(await u.galat(atur('wulan@contoh.id', 'pelanggan'))).toBe('PERAN_SENDIRI'); expect(await u.galat(atur('raka@contoh.id', 'raja'))).toMatch(/profil_peran_check/)
 })
 
@@ -108,7 +121,8 @@ test('pola jam membuat slot 90 hari, kapasitasnya ikut berubah', async () => {
 test('jam yang dicabut jadi tutup, yang sudah dipesan tetap', async () => {
   await u.db.query('delete from slot_grooming where id not in ($1, $2)', [slot9, slot15]); for (let h = 0; h < 7; h++) await pola(h, '09:00', 1)
   const id = await lunas((await mandi(naya, kinta, paketAnjing, slot15)).id); await admin('delete from jam_grooming')
-  expect((await slotNanti('kapasitas > 0')).n).toBe(0); expect(await status(id)).toBe('dikonfirmasi'); expect(await u.galat(mandi(dimas, bubu, paketKucing, slot9))).toBe('SLOT_PENUH')
+  expect((await slotNanti('kapasitas > 0')).n).toBe(0); expect(await panggil(naya, `select * from ketersediaan_slot((select id from lokasi), ${HARI}, ${HARI} + 30)`)).toEqual([]) // tutup, bukan "penuh"
+  expect(await status(id)).toBe('dikonfirmasi'); expect(await u.galat(mandi(dimas, bubu, paketKucing, slot9))).toBe('SLOT_PENUH')
 })
 test('libur menutup hari itu saja, dan bisa dibuka lagi', async () => {
   for (let h = 0; h < 7; h++) await pola(h, '09:00', 2)
