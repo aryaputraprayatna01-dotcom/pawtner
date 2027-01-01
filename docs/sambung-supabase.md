@@ -1,5 +1,7 @@
 # Sambung ke Supabase
 
+**Status 1 Januari 2027:** proyek uji `rbuxdqxivgljmmwdymqb` (Irlandia) sudah tersambung. Database dikirim lewat SQL Editor, bukan alat di laptop, dan keempat migrasinya sudah tercatat. Uji rebutan LOLOS di sana. Belum: berkas tipe (butuh `supabase login`), dan lupa sandi (templat email terkunci sampai ada SMTP sendiri). **Confirm email** sedang mati, wajib dinyalakan lagi sebelum rilis. Proyek resmi nanti dibuat di Singapura memakai langkah di bawah.
+
 Dikerjakan sekali. Kata sandi dan token selalu diketik pemilik sendiri, jangan ditaruh di chat atau di kode.
 
 ## 1. Di [supabase.com](https://supabase.com)
