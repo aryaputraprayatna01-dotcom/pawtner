@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import { Batal } from '@/fitur/bayar/Batal'
 import { useBayar, useCekBayar } from '@/fitur/bayar/data'
 import { Refund } from '@/fitur/bayar/Refund'
+import { DaftarKabar } from '@/fitur/kabar/DaftarKabar'
 import { jamPesanan, mepet, NAMA_STATUS, tanggalPesanan, useBatalkan, usePesananSaya, type Pesanan, type Status } from '@/fitur/pesanan/data'
 import { HitungMundur } from '@/fitur/pesanan/HitungMundur'
 import { rupiah } from '@/lib/format'
@@ -51,6 +52,7 @@ function Rincian({ pesanan: p, sisaPada, muatUlang }: { pesanan: Pesanan; sisaPa
       )}
       {p.status_tampil === 'kedaluwarsa' && <Teks jenis="redup" style={{ marginBottom: 14 }}>Tempatnya udah kami lepas. {p.bayar_status ? 'Telanjur bayar? Tenang, uangnya kami cek. Kalau tempatnya udah diambil, baliknya penuh.' : 'Nggak ada yang ditagih, kok.'}</Teks>}
       {p.refund_status && <Refund pesanan={p} />}
+      {['berjalan', 'selesai', 'batal'].includes(p.status_tampil) && <DaftarKabar pesananId={p.id} namaHewan={p.nama_hewan} kosong={p.status_tampil === 'berjalan' ? 'Kabar pertama muncul di sini.' : undefined} pantau={p.status_tampil === 'berjalan'} />}
       {baris.map(([k, v]) => <View key={k} style={gaya.baris}><Teks jenis="redup">{k}</Teks><Teks jenis="tebal" style={gaya.nilai}>{v}</Teks></View>)}
       <View style={gaya.baris}><Teks jenis="redup">Total</Teks><Teks style={gaya.total}>{rupiah(p.total)}</Teks></View>
       {p.catatan && <Teks style={gaya.kutip}>{p.catatan}</Teks>}

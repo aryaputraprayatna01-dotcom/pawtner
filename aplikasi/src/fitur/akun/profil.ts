@@ -7,9 +7,9 @@ export function useProfil() {
   return useQuery({
     queryKey: ['profil'], enabled: id !== undefined,
     queryFn: async () => {
-      const { data, error } = await supabase.from('profil').select('nama, telepon').eq('id', id!).single()
+      const { data, error } = await supabase.from('profil').select('nama, telepon, peran').eq('id', id!).single()
       if (error) throw error
-      return data as { nama: string; telepon: string | null }
+      return data as { nama: string; telepon: string | null; peran: 'pelanggan' | 'petugas' | 'admin' }
     },
   })
 }

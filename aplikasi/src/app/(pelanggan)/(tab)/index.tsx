@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import { useProfil } from '@/fitur/akun/profil'
 import { useAnabul } from '@/fitur/anabul/data'
 import { useUrlFoto } from '@/fitur/anabul/foto'
+import { useKabar } from '@/fitur/kabar/data'
 import { useHargaMulai } from '@/fitur/pesan/data'
 import { BarisPesanan, bukaPesanan } from '@/fitur/pesanan/BarisPesanan'
 import { jadwalNanti, jamPesanan, judulPesanan, pilihSorotan, sedangNginep, usePesananSaya, type Pesanan } from '@/fitur/pesanan/data'
@@ -29,13 +30,15 @@ export default function Beranda() {
   const sorotan = pesanan.data ? pilihSorotan(pesanan.data, hari) : null
   // Yang belum dibayar didahulukan: waktunya cuma 15 menit.
   const nanti = pesanan.data && [...pesanan.data.filter((p) => p.status_tampil === 'menunggu_bayar'), ...jadwalNanti(pesanan.data, hari)].find((p) => p !== sorotan)
-  const foto = useUrlFoto(anabul.data?.find((a) => a.id === sorotan?.hewan_id)?.foto_path ?? null)
+  const fotoAnabul = useUrlFoto(anabul.data?.find((a) => a.id === sorotan?.hewan_id)?.foto_path ?? null)
+  const kabar = useKabar(sorotan && sedangNginep(sorotan, hari) ? sorotan.id : undefined, true).data
+  const foto = useUrlFoto(kabar?.find((k) => k.foto_path)?.foto_path ?? null, 'kabar') ?? fotoAnabul
 
   return (
     <Halaman tab>
       <Teks style={gaya.logo}>Pawtner</Teks>
       <Image source={foto ?? FOTO_AWAL} style={gaya.foto} contentFit="cover" contentPosition={{ left: '50%', top: foto ? '25%' : '50%' }} transition={200} alt={foto && sorotan ? `Foto ${sorotan.nama_hewan}` : ''} />
-      {pesanan.data ? <Sapaan sorotan={sorotan} hari={hari} muatUlang={() => { void pesanan.refetch() }} sisaPada={pesanan.dataUpdatedAt} /> : <Keadaan kueri={pesanan} />}
+      {pesanan.data ? <Sapaan sorotan={sorotan} kabar={kabar?.[0]?.isi} hari={hari} muatUlang={() => { void pesanan.refetch() }} sisaPada={pesanan.dataUpdatedAt} /> : <Keadaan kueri={pesanan} />}
       {anabul.data?.length === 0 && <Tombol label="Tambah anabul" onPress={() => router.push('/anabul/form')} style={{ marginTop: 14 }} />}
 
       <View style={gaya.layanan}>
@@ -47,7 +50,7 @@ export default function Beranda() {
   )
 }
 
-function Sapaan({ sorotan: p, hari, muatUlang, sisaPada }: { sorotan: Pesanan | null; hari: string; muatUlang(): void; sisaPada: number }) {
+function Sapaan({ sorotan: p, kabar, hari, muatUlang, sisaPada }: { sorotan: Pesanan | null; kabar?: string; hari: string; muatUlang(): void; sisaPada: number }) {
   const nama = useProfil().data?.nama.split(' ')[0]
   if (!p) return <Atas judul={nama ? `Halo, ${nama}.` : 'Halo.'} ket="Anabulmu mau diapain hari ini?" />
   const buka = () => bukaPesanan(p.id)
@@ -57,6 +60,7 @@ function Sapaan({ sorotan: p, hari, muatUlang, sisaPada }: { sorotan: Pesanan | 
       <>
         <Kalung ke={selisihHari(masuk, hari) + 1} total={total} hari={Array.from({ length: total }, (_, i) => namaHari(tambahHari(masuk, i)))} />
         <Atas judul={`${p.nama_hewan} lagi nginep.`} ket={`Jemput ${tulisKapan(p.pulang!, hari)}, ya.`} buka={buka} />
+        {kabar && <Teks numberOfLines={3} style={gaya.kabar}>{kabar}</Teks>}
       </>
     )
   }
@@ -89,6 +93,7 @@ const gaya = StyleSheet.create({
   foto: { height: 226, marginHorizontal: -20, backgroundColor: warna.garis },
   atas: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 12 },
   judul: { fontSize: 25, lineHeight: 31 },
+  kabar: { backgroundColor: warna.kertas, borderRadius: 12, padding: 14, marginTop: 12 },
   layanan: { flexDirection: 'row', gap: 14, marginTop: 20, marginBottom: 14 },
   fotoLayanan: { height: 112, borderRadius: 12, marginBottom: 8 },
 })

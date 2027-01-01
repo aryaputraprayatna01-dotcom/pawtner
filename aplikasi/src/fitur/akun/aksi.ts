@@ -50,6 +50,12 @@ export async function hapusAkun() {
     cek({ error: galat })
     if (isi?.length) cek(await bucket.remove(isi.map((b) => `${session.user.id}/${b.name}`)))
   }
+  const { data: pesanan, error } = await supabase.from('pesanan_saya').select('id')
+  cek({ error })
+  const { data: kabar, error: galatKabar } = await supabase.from('kabar').select('foto_path').in('pesanan_id', (pesanan ?? []).map((p) => p.id))
+  cek({ error: galatKabar })
+  const foto = (kabar ?? []).flatMap((k) => (k.foto_path ? [k.foto_path as string] : []))
+  if (foto.length) cek(await supabase.storage.from('kabar').remove(foto))
   cek(await supabase.rpc('hapus_akun'))
   await keluar()
 }
