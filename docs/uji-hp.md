@@ -29,5 +29,5 @@ Cara buka: di `aplikasi/` jalankan `npx expo start`, lalu pindai QR-nya dari apl
 | # | Yang dicoba | Harusnya | Android | iPhone |
 |---|---|---|---|---|
 | 18 | Pesan grooming, bayar BCA VA lewat simulator | Balik ke Pawtner, tertulis "Udah pasti" | lolos, 1 Januari 2027, Infinix, laporan pemilik | belum |
-| 19 | Batal setelah lunas | Jumlah yang balik ditulis dulu, lalu "Udah dibatalin" | belum | belum |
+| 19 | Batal setelah lunas | Jumlah yang balik ditulis dulu, lalu "Udah dibatalin" | lolos, 1 Januari 2027, Infinix, Rp47.500 dari Rp95.000 (50%), dari foto layar | belum |
 | 20 | Isi tujuan uang balik | Tertulis "Dikirim ke: ..." dan bisa diubah | belum | belum |
