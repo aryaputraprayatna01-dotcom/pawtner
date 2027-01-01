@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { beforeEach, expect, test } from 'vitest'
 import { bubu, dimas, HARI, hapusAkun, kinta, mandi, naya, nginep, oyen, paketAnjing, paketKucing, satu, siapkanToko, slot9, slot15, u, ubahStatus, type Baris } from './pembantu'
 
@@ -43,15 +44,15 @@ test('grooming selesai bisa dijemput, nginep selesai tidak dikabari lagi', async
 })
 test('uang balik: admin dikabari waktu dibuat, pelanggan waktu terkirim, tanpa nomor rekening', async () => {
   const id = await lunas(naya, (await nginep(naya, oyen, 18, 20)).id); await terkirim(); await panggil(naya, 'select batalkan_pesanan($1, 100)', [id])
-  expect(await terkirim()).toEqual([['wulan', 'Ada uang yang harus dibalikin', 'Rp190.000 buat Naya.', '/admin/uang']])
+  expect(await terkirim()).toEqual([['wulan', 'Ada uang yang harus dibalikin', 'Rp190.000 dari pesanan Oyen.', '/admin/uang']])
   await panggil(naya, 'select isi_tujuan_refund($1, $2)', [id, 'BCA 111222333 Naya']); expect(await terkirim()).toEqual([])
   await panggil(wulan, 'select admin_selesai_refund($1, $2, $2)', [id, 'BCA 111222333 Naya']); expect(await terkirim()).toEqual([['naya', 'Uangmu udah kami kirim', 'Rp190.000 buat pesanan Oyen.', `/pesanan/${id}`]])
 })
-test('uang masuk telat dan tempatnya sudah diambil: pelanggan diberi tahu', async () => {
+test('uang masuk setelah pesanannya ditutup: pelanggan diberi tahu', async () => {
   const id = (await nginep(naya, oyen, 18, 20)).id, o = (await panggil(naya, 'select * from mulai_bayar($1)', [id]))[0]
   await u.db.query(`update pesanan set ditahan_sampai = now() - interval '1 second' where id = $1`, [id]); await nginep(dimas, bubu, 18, 20)
   await u.sebagaiServer((t) => t.query(`select terapkan_pembayaran($1, 'lunas', $2, 'SP', 'trx')`, [o.order_id, o.jumlah]))
-  expect(await terkirim()).toEqual([['wulan', 'Ada uang yang harus dibalikin', 'Rp190.000 buat Naya.', '/admin/uang'], ['naya', 'Tempatnya keburu diambil', 'Uangmu baru masuk, jadi kami balikin penuh. Tulis mau dikirim ke mana, ya.', `/pesanan/${id}`]])
+  expect(await terkirim()).toEqual([['wulan', 'Ada uang yang harus dibalikin', 'Rp190.000 dari pesanan Oyen.', '/admin/uang'], ['naya', 'Uangmu kami balikin penuh', 'Uangnya masuk setelah pesanan Oyen ditutup. Tulis mau dikirim ke mana, ya.', `/pesanan/${id}`]])
 })
 test('dibatalkan admin: satu notifikasi dengan alasannya', async () => {
   const id = await lunas(naya, (await nginep(naya, oyen, 18, 20)).id); await terkirim(); await panggil(wulan, 'select admin_batalkan($1, $2)', [id, 'AC kamarnya rusak.'])
@@ -66,6 +67,7 @@ test('petugas yang ditunjuk dikabari, yang mengambil sendiri tidak', async () =>
   const id = (await mandi(naya, kinta, paketAnjing, slot15)).id; await ubahStatus(id, 'dikonfirmasi'); await terkirim()
   await panggil(wulan, 'select admin_pilih_petugas($1, $2)', [id, raka]); expect(await terkirim()).toEqual([['raka', 'Tugas baru buat kamu', `Kinta, Mandi, ${await tgl(15)} jam 09.00.`, '/tugas']])
   await panggil(wulan, 'select admin_pilih_petugas($1, $2)', [id, wulan]); expect(await terkirim()).toEqual([])
+  await ubahStatus(id, 'berjalan'); await terkirim(); await panggil(wulan, 'select admin_pilih_petugas($1, $2)', [id, raka]); expect((await terkirim()).map(([ke, judul]) => [ke, judul])).toEqual([['raka', 'Tugas baru buat kamu']]) // digantikan di tengah nginep
 })
 test('pengingat besok: cuma yang sudah pasti dan jadwalnya besok', async () => {
   const g = (await mandi(dimas, bubu, paketKucing, slot9)).id, n = (await nginep(naya, oyen, 18, 20)).id, lain = (await mandi(naya, kinta, paketAnjing, slot15)).id
@@ -89,3 +91,13 @@ test('pengirimnya rusak: pembayaran dan kabar tetap tersimpan', async () => {
   await ubahStatus(id, 'berjalan'); await panggil(raka, 'select kirim_kabar($1, $2, null, null, null, null)', [id, 'Tidur.']); expect((await satu('select count(*)::int n from kabar')).n).toBe(1)
 })
 test('hapus akun ikut menghapus alamat HP-nya', async () => { await hapusAkun(naya); expect((await u.db.query<Baris>('select token from perangkat order by token')).rows.map((r) => r.token)).toEqual([T('dimas'), T('raka'), T('wulan')]) })
+
+test('panduan hapus akun lewat email: perintah di docs/rilis.md benar-benar jalan', async () => {
+  const sql = [...readFileSync(new URL('../docs/rilis.md', import.meta.url), 'utf8').matchAll(/```sql\n([\s\S]*?)```/g)].map((m) => m[1]).filter((s) => s.includes('EMAIL_PELANGGAN')); expect(sql).toHaveLength(2)
+  const [cek, hapus] = sql.map((s) => (email: string) => u.db.exec(s.replaceAll('EMAIL_PELANGGAN', email)))
+  const id = (await nginep(naya, oyen, 18, 20)).id; await ubahStatus(id, 'berjalan'); await panggil(raka, 'select kirim_kabar($1, $2, null, null, null, null)', [id, 'Tidur.'])
+  expect(await u.galat(cek('naya@contoh.id'))).toBe('MASIH_ADA_PESANAN'); expect(await u.galat(hapus('naya@contoh.id'))).toBe('MASIH_ADA_PESANAN'); await ubahStatus(id, 'selesai')
+  expect((await cek('NAYA@contoh.id')).at(-1)!.rows.map((r) => r.folder)).toEqual([`hewan/${naya}`, `vaksin/${naya}`, `kabar/${id}`]); expect((await cek('salah@contoh.id')).at(-1)!.rows).toEqual([])
+  await hapus('salah@contoh.id'); expect((await satu('select count(*)::int n from auth.users')).n).toBe(4)
+  await hapus('naya@contoh.id'); expect((await satu('select (select count(*)::int from auth.users where id = $1) akun, (select count(*)::int from kabar) kabar, (select count(*)::int from hewan where pemilik_id = $1) hewan, (select count(*)::int from pesanan) pesanan', [naya]))).toEqual({ akun: 0, kabar: 0, hewan: 0, pesanan: 1 })
+})

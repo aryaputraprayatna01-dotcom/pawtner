@@ -70,7 +70,7 @@ begin
   if new.status = 'selesai' and old.status <> 'selesai' and new.jenis = 'grooming' then
     perform public.kirim_notif(array[r.pemilik], r.hewan || ' udah selesai', 'Udah bisa dijemput, ya.', '/pesanan/' || new.id);
   end if;
-  if new.petugas_id is distinct from old.petugas_id and new.petugas_id is distinct from auth.uid() and new.status = 'dikonfirmasi' then
+  if new.petugas_id is distinct from old.petugas_id and new.petugas_id is distinct from auth.uid() and new.status in ('dikonfirmasi', 'berjalan') then
     perform public.kirim_notif(array[new.petugas_id], 'Tugas baru buat kamu', r.hewan || ', ' || r.jadwal, '/tugas');
   end if;
   return null;
@@ -84,9 +84,9 @@ declare
 begin
   select * into r from public.ringkas_pesanan(new.pesanan_id);
   if tg_op = 'INSERT' then
-    perform public.kirim_notif(public.para_admin(), 'Ada uang yang harus dibalikin', v_jumlah || ' buat ' || coalesce((select nama from public.profil where id = r.pemilik), 'akun yang udah dihapus') || '.', '/admin/uang');
+    perform public.kirim_notif(public.para_admin(), 'Ada uang yang harus dibalikin', v_jumlah || ' dari pesanan ' || r.hewan || '.', '/admin/uang');
     if auth.uid() is null then -- dari kabar Duitku: uangnya telat. Pelanggan dan admin yang membatalkan sudah tahu sendiri.
-      perform public.kirim_notif(array[r.pemilik], 'Tempatnya keburu diambil', 'Uangmu baru masuk, jadi kami balikin penuh. Tulis mau dikirim ke mana, ya.', v_url);
+      perform public.kirim_notif(array[r.pemilik], 'Uangmu kami balikin penuh', 'Uangnya masuk setelah pesanan ' || r.hewan || ' ditutup. Tulis mau dikirim ke mana, ya.', v_url);
     end if;
   elsif new.status = 'selesai' and old.status <> 'selesai' then
     perform public.kirim_notif(array[r.pemilik], 'Uangmu udah kami kirim', v_jumlah || ' buat pesanan ' || r.hewan || '.', v_url);

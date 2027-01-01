@@ -40,3 +40,13 @@ Cara buka: di `aplikasi/` jalankan `npx expo start`, lalu pindai QR-nya dari apl
 | 22 | Petugas: mulai, lalu selesai | Status di HP pelanggan ikut berubah | belum | belum |
 | 23 | Admin: batalkan pesanan lunas, tandai uangnya sudah ditransfer | Pelanggan membaca alasannya, lalu "udah kami kirim" | belum | belum |
 | 24 | Keyboard di form kabar dan alasan batal | Isian tidak ketutup keyboard | belum | belum |
+
+## Setelah versi coba dari Expo terpasang (bukan Expo Go)
+
+| # | Yang dicoba | Harusnya | Android | iPhone |
+|---|---|---|---|---|
+| 25 | Buka pesanan yang udah pasti, pencet "Nyalain notifikasi" | HP bertanya sekali, lalu kotaknya hilang | belum | belum |
+| 26 | Petugas kirim kabar selagi aplikasinya ditutup | Notifikasi muncul, diketuk langsung ke pesanannya | belum | belum |
+| 27 | Keluar akun, lalu petugas kirim kabar lagi | Notifikasinya nggak muncul di HP ini | belum | belum |
+| 28 | Ikon di layar utama, di notifikasi, dan layar pembuka | Kalung merah dengan liontin P, nggak terpotong | belum | belum |
+| 29 | Tautan syarat dan privasi di Daftar dan Akun | Halaman situsnya kebuka | belum | belum |

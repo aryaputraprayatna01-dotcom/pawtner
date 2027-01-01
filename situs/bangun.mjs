@@ -7,8 +7,9 @@ import { pathToFileURL } from 'node:url'
 const sini = new URL('./', import.meta.url), jadi = new URL('jadi/', sini), aset = new URL('../aplikasi/', sini)
 const CONTOH = { nama: 'CONTOH', alamat: 'CONTOH ALAMAT', email: 'contoh@contoh.id', whatsapp: '620000000000', server: 'CONTOH NEGARA', mulaiGrooming: 'Rp0', mulaiNginep: 'Rp0', berlaku: 'CONTOH TANGGAL' }
 const usaha = () => JSON.parse(readFileSync(new URL('usaha.json', sini), 'utf8'))
-/** Isian yang masih kosong. */
-export const kurangUsaha = () => Object.keys(CONTOH).filter((k) => !String(usaha()[k] ?? '').trim())
+const BENTUK = { whatsapp: /^62\d{8,13}$/, email: /^\S+@\S+\.\S+$/ }
+/** Isian yang masih kosong, atau bentuknya salah. */
+export const kurangUsaha = () => { const u = usaha(); return Object.keys(CONTOH).filter((k) => !(BENTUK[k] ?? /\S/).test(String(u[k] ?? ''))) }
 const aman = (s) => String(s).replace(/[&<>"]/g, (h) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[h])
 
 const ATAS = (judul) => `<!doctype html>
@@ -35,7 +36,7 @@ const BAWAH = `</main>
 
 export function bangun(contoh = false) {
   const kurang = kurangUsaha()
-  if (kurang.length && !contoh) throw new Error(`Isi dulu situs/usaha.json: ${kurang.join(', ')}`)
+  if (kurang.length && !contoh) throw new Error(`Isi atau betulkan dulu di situs/usaha.json: ${kurang.join(', ')}`)
   const data = contoh ? CONTOH : usaha()
   rmSync(jadi, { recursive: true, force: true }); mkdirSync(jadi)
   for (const f of readdirSync(new URL('halaman/', sini))) {

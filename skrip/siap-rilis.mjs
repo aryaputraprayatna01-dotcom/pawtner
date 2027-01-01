@@ -25,9 +25,9 @@ const kode = [
 ]
 const kurang = kurangUsaha()
 const pemilik = [
-  [`Data usaha di situs/usaha.json${kurang.length ? `, kosong: ${kurang.join(', ')}` : ''}`, kurang.length === 0],
+  [`Data usaha di situs/usaha.json${kurang.length ? `, kosong atau salah: ${kurang.join(', ')}` : ''}`, kurang.length === 0],
   ['Proyek Supabase asli di aplikasi/.env.asli, bukan proyek uji', /^https:\/\/\w+\.supabase\.co$/.test(env.EXPO_PUBLIC_SUPABASE_URL ?? '') && !env.EXPO_PUBLIC_SUPABASE_URL.includes(PROYEK_UJI) && /^sb_publishable_/.test(env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '')],
-  ['Alamat situs di aplikasi/.env.asli (EXPO_PUBLIC_SITUS)', /^https:\/\//.test(env.EXPO_PUBLIC_SITUS ?? '')],
+  ['Alamat situs di aplikasi/.env.asli (EXPO_PUBLIC_SITUS)', /^https:\/\/[\w-]+(\.[\w-]+)+/.test(env.EXPO_PUBLIC_SITUS ?? '')],
   ['Nomor WhatsApp di aplikasi/.env.asli (EXPO_PUBLIC_WHATSAPP)', /^62\d{8,13}$/.test(env.EXPO_PUBLIC_WHATSAPP ?? '')],
   ['Proyek Expo tersambung (eas init)', Boolean(expo.extra?.eas?.projectId)],
   ['Kunci Firebase buat notifikasi Android (google-services.json)', ada('aplikasi/google-services.json') && Boolean(expo.android?.googleServicesFile)],
@@ -36,5 +36,5 @@ const pemilik = [
 const tulis = (judul, daftar) => { console.log(`\n${judul}`); for (const [nama, beres] of daftar) console.log(`  ${beres ? 'beres ' : 'KURANG'}  ${nama}`) }
 tulis('Kode', kode); tulis('Dari pemilik', pemilik)
 const sisa = [...kode, ...pemilik].filter(([, beres]) => !beres).length
-console.log(sisa ? `\nMasih kurang ${sisa}. Langkahnya di docs/rilis.md.` : '\nSiap diunggah.')
+console.log(sisa ? `\nMasih kurang ${sisa}. Langkahnya di docs/rilis.md.` : '\nDi laptop sudah lengkap. Cek juga isi server Expo, langkah 5 di docs/rilis.md, baru bangun.')
 process.exitCode = sisa ? 1 : 0

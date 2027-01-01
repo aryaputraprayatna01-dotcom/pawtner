@@ -41,16 +41,15 @@ Syarat 12 orang itu tidak berlaku buat akun Play Console atas nama badan usaha.
 Proyek yang sekarang (`rbuxdqxivgljmmwdymqb`) buat uji. Jangan dipakai buat pelanggan sungguhan, soalnya isinya data pura-pura.
 
 1. **(kamu)** Buat proyek baru, pilih wilayah Singapura. Paket gratis bisa dihentikan sementara kalau sepi, jadi buat yang asli pakai paket berbayar.
-2. Kirim semua berkas di `supabase/migrations/` berurutan.
-3. Isi katalog lewat halaman Admin. Jangan kirim `seed.sql`, itu data contoh. Yang wajib ada duluan cuma satu baris lokasi: `insert into public.lokasi (nama, alamat) values ('Pawtner', 'ALAMATMU');`
+2. Kirim semua berkas di `supabase/migrations/` berurutan. Jangan kirim `seed.sql`, itu data contoh.
+3. Isi satu baris lokasi: `insert into public.lokasi (nama, alamat) values ('Pawtner', 'ALAMATMU');`. Harga, kamar, dan jam diisi belakangan lewat Admin, di langkah 6.
 4. Pasang tiga fungsi: `bayar`, `duitku-kabar`, `sapu`. Dua yang terakhir tanpa pemeriksaan JWT.
 5. **(kamu)** Kunci fungsi: `DUITKU_MERCHANT_CODE`, `DUITKU_API_KEY` dari Duitku **asli**, dan `DUITKU_MODE` diisi `asli`. Tanpa `DUITKU_MODE`, pembayaran menolak jalan.
 6. Jalankan `supabase/jadwal.sql` sekali, setelah `ALAMAT_PROYEK` diganti.
-7. Auth: nyalakan **Confirm email**, isi **Site URL** dengan `https://SITUSMU/email-jadi.html`, dan pastikan templat lupa sandi memuat `{{ .Token }}`.
-8. **(kamu)** Sambungkan pengirim email sendiri (SMTP). Pengirim bawaan Supabase cuma buat uji dan jatahnya sangat kecil.
-9. Tunjuk admin pertama. Perintahnya di `docs/catatan-rencana-3.md`.
+7. **(kamu)** Sambungkan pengirim email sendiri (SMTP). Pengirim bawaan Supabase cuma buat uji dan jatahnya sangat kecil. Templat email juga baru bisa diubah setelah ini.
+8. Auth: nyalakan **Confirm email**, panjang sandi minimal 8, isi **Site URL** dengan `https://SITUSMU/email-jadi.html`, dan pastikan templat **Reset Password** memuat `{{ .Token }}`.
 
-Proyek uji juga perlu `DUITKU_MODE` diisi `uji`, **sebelum** fungsi versi baru dipasang di sana.
+**Proyek uji juga perlu diperbarui** sebelum versi coba dibangun, urut: kunci `DUITKU_MODE` diisi `uji`, lalu tiga fungsi versi baru, migrasi `20270108000001_notifikasi.sql`, dan baris `ingatkan-besok` di `jadwal.sql`.
 
 ## 4. Notifikasi Android
 
@@ -87,7 +86,11 @@ Versi coba, langsung dipasang ke HP. Di sini notifikasi dan kamera baru bisa dit
 npx eas-cli@latest build --profile coba --platform android
 ```
 
-Versi toko:
+Versi toko. Sebelum membangun, lihat dulu apa yang benar-benar tersimpan di server Expo. Alamat Supabase-nya harus proyek **asli**:
+
+```powershell
+npx eas-cli@latest env:list production
+```
 
 ```powershell
 npx eas-cli@latest build --profile production --platform android
@@ -99,19 +102,50 @@ npx eas-cli@latest build --profile production --platform android
 
 1. **(kamu)** Buat aplikasi baru. Teks, gambar, dan jawaban formulirnya ada di `docs/toko.md`.
 2. Alamat kebijakan privasi: `https://SITUSMU/privasi.html`. Alamat hapus akun: `https://SITUSMU/hapus-akun.html`.
-3. Unggah ke **uji internal** dulu, coba sendiri pakai `docs/uji-hp.md`.
-4. Pindah ke **uji tertutup**, undang 12 orang atau lebih, tunggu 14 hari. Minta mereka benar-benar memakai aplikasinya.
-5. **(kamu)** Ajukan rilis.
+3. Unggah ke **uji internal** dulu, pasang di HP-mu.
+4. Daftar di aplikasi itu, lalu tunjuk dirimu jadi admin pertama. Perintahnya di `docs/catatan-rencana-3.md`, dijalankan di proyek **asli**.
+5. **(kamu)** Di Akun, Buka admin: isi jam grooming, paket, dan kamar dengan harga asli. Cek juga aturan batalnya.
+6. Coba semuanya pakai `docs/uji-hp.md`.
+7. Pindah ke **uji tertutup**, undang 12 orang atau lebih, tunggu 14 hari. Minta mereka benar-benar memakai aplikasinya.
+   Ingat: di versi ini uangnya **sungguhan**. Minta mereka berhenti sebelum membayar, kecuali memang mau datang. Yang telanjur bayar harus kamu balikin sendiri.
+8. **(kamu)** Ajukan rilis.
 
 ## 7. App Store
 
 `npx eas-cli@latest build --profile production --platform ios`, lalu `npx eas-cli@latest submit --platform ios`. Tidak perlu punya Mac. Coba dulu lewat TestFlight.
+
+## Setelah buka
+
+**Kalau aturan batal diubah di Admin**, ubah juga tabelnya di `situs/halaman/syarat.html`, bangun ulang situsnya, lalu unggah lagi. Situs tidak ikut berubah sendiri.
+
+**Kalau ada yang minta akunnya dihapus lewat email.** Dijanjikan paling lama 3 x 24 jam. Jangan menghapus lewat menu Authentication, soalnya foto dan kabarnya akan tertinggal.
+
+1. Pastikan emailnya datang dari alamat yang terdaftar.
+2. Di SQL Editor, ganti `EMAIL_PELANGGAN`, lalu jalankan ini. Kalau muncul `MASIH_ADA_PESANAN`, `MASIH_ADA_REFUND`, atau `MASIH_CEK_BAYAR`, bereskan itu dulu.
+
+```sql
+select set_config('request.jwt.claim.sub', id::text, true) from auth.users where lower(email) = lower('EMAIL_PELANGGAN');
+select public.cek_hapus_akun();
+select 'hewan/' || auth.uid() as folder where auth.uid() is not null
+union all select 'vaksin/' || auth.uid() where auth.uid() is not null
+union all select 'kabar/' || id from public.pesanan where pelanggan_id = auth.uid();
+```
+
+3. Hasilnya daftar folder. Di menu Storage, buka tiap folder itu dan hapus. Yang tidak ada berarti memang tidak punya foto.
+4. Terakhir, hapus akunnya. Ini tidak bisa dibatalkan:
+
+```sql
+select set_config('request.jwt.claim.sub', id::text, true) from auth.users where lower(email) = lower('EMAIL_PELANGGAN');
+select public.hapus_akun();
+```
+
+5. Balas emailnya.
 
 ## Sebelum hari pertama buka
 
 - [ ] Harga, kamar, jam, dan alamat asli sudah diisi di Admin.
 - [ ] Satu pesanan sungguhan dibayar, dibatalkan, dan uangnya benar-benar kamu balikin.
 - [ ] `docs/uji-hp.md` terisi.
-- [ ] `node skrip/siap-rilis.mjs` menulis "Siap diunggah."
+- [ ] `node skrip/siap-rilis.mjs` tidak menulis "KURANG" lagi.
 
 Sumber aturan toko, dibaca 1 Januari 2027: [uji tertutup 12 orang](https://support.google.com/googleplay/android-developer/answer/14151465), [target Android 16](https://developer.android.com/google/play/requirements/target-sdk), [hapus akun](https://support.google.com/googleplay/android-developer/answer/13327111).

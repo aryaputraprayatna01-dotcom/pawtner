@@ -15,10 +15,15 @@ const bisa = () => Platform.OS !== 'web' && !isRunningInExpoGo() && proyek() !==
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const pustaka = () => require('expo-notifications') as typeof import('expo-notifications')
 
-let token: string | undefined
+let token: string | undefined, daftar: Promise<unknown> | undefined
 
 /** Mendaftarkan HP ini ke akun yang sedang masuk. Cuma bertanya ke pemilik HP kalau minta = true. */
-export async function siapkanNotif(minta = false): Promise<KeadaanNotif> {
+export function siapkanNotif(minta = false): Promise<KeadaanNotif> {
+  const kerja = siapkan(minta)
+  daftar = kerja.catch(() => {})
+  return kerja
+}
+async function siapkan(minta: boolean): Promise<KeadaanNotif> {
   if (!bisa()) return 'tidak_bisa'
   const N = pustaka()
   // Android 13 ke atas baru mau bertanya setelah salurannya ada.
@@ -35,11 +40,14 @@ export async function siapkanNotif(minta = false): Promise<KeadaanNotif> {
 
 /** Sebelum keluar, supaya kabar akun ini tidak muncul lagi di HP ini. Internet putus tidak menahan keluarnya. */
 export async function lepasNotif() {
-  if (!token) return
-  const p_token = token
-  token = undefined
+  const lepas = async () => {
+    await daftar // yang masih jalan bisa mendarat setelah dilepas
+    const p_token = token
+    token = undefined
+    if (p_token) await supabase.rpc('lepas_perangkat', { p_token })
+  }
   let jam: ReturnType<typeof setTimeout> | undefined
-  await Promise.race([supabase.rpc('lepas_perangkat', { p_token }), new Promise((ok) => { jam = setTimeout(ok, 3000) })])
+  await Promise.race([lepas(), new Promise((ok) => { jam = setTimeout(ok, 3000) })])
   clearTimeout(jam)
 }
 

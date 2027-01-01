@@ -53,6 +53,11 @@ test('keluar melepas HP ini dulu, dan tetap keluar walau servernya tidak menjawa
   await siapkanNotif(); tolak('lepas_perangkat', { message: 'Network request failed' }); await keluar(); expect(supabase.auth.signOut).toHaveBeenCalledTimes(2)
   await keluar(); expect(terpanggil('lepas_perangkat')).toHaveLength(2) // sudah dilepas, tidak diulang
 })
+test('keluar selagi pendaftarannya masih jalan: ditunggu, lalu dilepas', async () => {
+  let jadi = (_: { data: string }) => {}; jest.mocked(N.getExpoPushTokenAsync).mockReturnValueOnce(new Promise((ok) => { jadi = ok as typeof jadi })); aturSesi(SESI_NAYA)
+  const daftar = siapkanNotif(), pergi = keluar(); await act(async () => {}); expect(supabase.auth.signOut).not.toHaveBeenCalled(); jadi({ data: 'ExponentPushToken[telat]' }); await Promise.all([daftar, pergi])
+  expect(terpanggil('lepas_perangkat')).toEqual([{ p_token: 'ExponentPushToken[telat]' }]); expect(supabase.auth.signOut).toHaveBeenCalledTimes(1)
+})
 describe('ketuk notifikasi', () => {
   beforeEach(() => { aturSesi(SESI_NAYA); jawab('profil', { nama: 'Naya', telepon: null, peran: 'pelanggan' }) })
   const buka = async () => { const r = await renderRouter('./src/app', { initialUrl: '/' }); await waitFor(() => expect(N.addNotificationResponseReceivedListener).toHaveBeenCalled()); return r }

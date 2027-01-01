@@ -51,11 +51,11 @@ Di luar rencana ini: bahasa Inggris, mode gelap, chat, pembaruan lewat udara (EA
 
 **Interfaces:** Produces `node skrip/siap-rilis.mjs` → satu baris per syarat, keluar 1 kalau ada yang kurang.
 
-- [ ] `siap-rilis.mjs` ditulis dulu, dijalankan: gagal di ikon bawaan, nama paket, izin, `eas.json`.
-- [ ] `gambar.mjs` menggambar satu SVG lewat Chrome: `icon` 1024, `android-icon-foreground/background` 1024, `android-icon-monochrome`, `splash-icon`, `favicon`, `notif` 96 putih, `toko/ikon-512`, `toko/sampul-1024x500`.
-- [ ] `app.json`: `android.package` dan `ios.bundleIdentifier` `id.pawtner.app`; `android.blockedPermissions` `SYSTEM_ALERT_WINDOW`; `ios.config.usesNonExemptEncryption` `false`; `ios.icon` dihapus supaya memakai `icon`.
-- [ ] `eas.json`: `appVersionSource` `remote`; profil `coba` (apk, `internal`) dan `production` (`app-bundle`, `autoIncrement`).
-- [ ] Cek dengan `expo config --type introspect`: izin Android tinggal yang dipakai.
+- [x] `siap-rilis.mjs` ditulis dulu, dijalankan: gagal di ikon bawaan, nama paket, izin, `eas.json`.
+- [x] `gambar.mjs` menggambar satu SVG lewat Chrome: `icon` 1024, `android-icon-foreground/background` 1024, `android-icon-monochrome`, `splash-icon`, `favicon`, `notif` 96 putih, `toko/ikon-512`, `toko/sampul-1024x500`.
+- [x] `app.json`: `android.package` dan `ios.bundleIdentifier` `id.pawtner.app`; `android.blockedPermissions` `SYSTEM_ALERT_WINDOW`; `ios.config.usesNonExemptEncryption` `false`; `ios.icon` dihapus supaya memakai `icon`.
+- [x] `eas.json`: `appVersionSource` `remote`; profil `coba` (apk, `internal`) dan `production` (`app-bundle`, `autoIncrement`).
+- [x] Cek dengan `expo config --type introspect`: izin Android tinggal yang dipakai.
 
 ### Task 2: Pembayaran asli
 
@@ -63,8 +63,8 @@ Di luar rencana ini: bahasa Inggris, mode gelap, chat, pembaruan lewat udara (EA
 
 **Interfaces:** `Alat.asli: boolean`; `balikKe(url: URL, asli: boolean): string | null`; `bacaMode(v: string | undefined): boolean` melempar `DUITKU_MODE harus uji atau asli`.
 
-- [ ] Uji gagal dulu: `asli` memakai `api-prod.duitku.com` dan `passport.duitku.com`; `uji` memakai sandbox; `balikKe` `asli` hanya menerima `pawtner://`; `bacaMode(undefined)` dan `bacaMode('produksi')` melempar.
-- [ ] Implementasi, semua uji hijau.
+- [x] Uji gagal dulu: `asli` memakai `api-prod.duitku.com` dan `passport.duitku.com`; `uji` memakai sandbox; `balikKe` `asli` hanya menerima `pawtner://`; `bacaMode(undefined)` dan `bacaMode('produksi')` melempar.
+- [x] Implementasi, semua uji hijau.
 
 ### Task 3: Situs dan tautan hukum
 
@@ -72,9 +72,9 @@ Di luar rencana ini: bahasa Inggris, mode gelap, chat, pembaruan lewat udara (EA
 
 **Interfaces:** `node situs/bangun.mjs [--contoh]` → `situs/jadi/`; gagal kalau ada isian kosong atau `{{` tersisa. `SITUS: string | undefined` dari `EXPO_PUBLIC_SITUS`; `bukaSitus(halaman: 'privasi' | 'syarat')`.
 
-- [ ] Uji aplikasi gagal dulu: Daftar menulis "Dengan daftar, kamu setuju sama Syarat dan Kebijakan privasi" dengan dua tautan; Akun punya dua baris itu; tanpa `EXPO_PUBLIC_SITUS` tidak ada tautan mati.
-- [ ] Isi privasi diturunkan dari kolom tabel yang ada, bukan dari contoh umum.
-- [ ] `bangun.mjs` tanpa `--contoh` gagal dan menyebut isian yang kosong.
+- [x] Uji aplikasi gagal dulu: Daftar menulis "Dengan daftar, kamu setuju sama Syarat dan Kebijakan privasi" dengan dua tautan; Akun punya dua baris itu; tanpa `EXPO_PUBLIC_SITUS` tidak ada tautan mati.
+- [x] Isi privasi diturunkan dari kolom tabel yang ada, bukan dari contoh umum.
+- [x] `bangun.mjs` tanpa `--contoh` gagal dan menyebut isian yang kosong.
 
 ### Task 4: Notifikasi, database
 
@@ -93,8 +93,8 @@ Di luar rencana ini: bahasa Inggris, mode gelap, chat, pembaruan lewat udara (EA
 | Ditunjuk admin | petugas itu | `/tugas` |
 | Besok jadwalnya | pemilik pesanan | `/pesanan/<id>` |
 
-- [ ] Uji gagal dulu untuk tiap baris tabel, ditambah: `net` rusak tidak menggagalkan kabar dan pembayaran; token pindah akun; token lama 90 hari dilewati; pelanggan tidak bisa membaca `perangkat` atau memanggil `kirim_notif`; hapus akun menghapus perangkat.
-- [ ] Implementasi, semua uji hijau.
+- [x] Uji gagal dulu untuk tiap baris tabel, ditambah: `net` rusak tidak menggagalkan kabar dan pembayaran; token pindah akun; token lama 90 hari dilewati; pelanggan tidak bisa membaca `perangkat` atau memanggil `kirim_notif`; hapus akun menghapus perangkat.
+- [x] Implementasi, semua uji hijau.
 
 ### Task 5: Notifikasi, aplikasi
 
@@ -102,14 +102,14 @@ Di luar rencana ini: bahasa Inggris, mode gelap, chat, pembaruan lewat udara (EA
 
 **Interfaces:** `siapkanNotif(minta: boolean): Promise<'nyala' | 'belum' | 'ditolak' | 'tidak_bisa'>`, `lepasNotif(): Promise<void>`, `useNotif()`, `<Ajak teks />`.
 
-- [ ] Uji gagal dulu: di Expo Go pustakanya tidak pernah dimuat; `Ajak` minta izin lalu mendaftarkan token; ditolak menampilkan tombol ke pengaturan; `keluar` melepas token, dan tetap keluar walau internet putus; ketukan membuka alamat yang diawali `/` saja.
-- [ ] Implementasi, semua uji hijau.
+- [x] Uji gagal dulu: di Expo Go pustakanya tidak pernah dimuat; `Ajak` minta izin lalu mendaftarkan token; ditolak menampilkan tombol ke pengaturan; `keluar` melepas token, dan tetap keluar walau internet putus; ketukan membuka alamat yang diawali `/` saja.
+- [x] Implementasi, semua uji hijau.
 
 ### Task 6: Bahan toko dan panduan pemilik
 
 **Files:** Create `docs/rilis.md`, `docs/toko.md`, `docs/teks-kesehatan.md`, `toko/layar-*.png`.
 
-- [ ] `toko.md`: nama maksimal 30 huruf, deskripsi pendek 80, lengkap 4000, subjudul iPhone 30, kata kunci 100, jawaban Data safety dan App Privacy. Panjangnya dicek `siap-rilis.mjs`.
-- [ ] `teks-kesehatan.md`: semua teks kesehatan di aplikasi, lengkap dengan letaknya, kolom kosong buat dokter hewan.
-- [ ] `rilis.md`: urutan langkah pemilik, dari daftar akun sampai uji tertutup 12 orang 14 hari.
-- [ ] `toko/layar-*.png`: tangkapan layar ukuran HP dari data contoh.
+- [x] `toko.md`: nama maksimal 30 huruf, deskripsi pendek 80, lengkap 4000, subjudul iPhone 30, kata kunci 100, jawaban Data safety dan App Privacy. Panjangnya dicek `siap-rilis.mjs`.
+- [x] `teks-kesehatan.md`: semua teks kesehatan di aplikasi, lengkap dengan letaknya, kolom kosong buat dokter hewan.
+- [x] `rilis.md`: urutan langkah pemilik, dari daftar akun sampai uji tertutup 12 orang 14 hari.
+- [x] `toko/layar-*.png`: tangkapan layar ukuran HP dari data contoh.
