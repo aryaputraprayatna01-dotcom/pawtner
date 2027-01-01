@@ -42,7 +42,7 @@ function Wait-Jendela($proses, $judul, $coba = 40) {
 }
 
 # Profil terpisah, supaya Chrome yang biasa dipakai tidak ikut tersentuh.
-$profil = Join-Path $env:TEMP 'pawtner-hp'
+$profil = Join-Path $env:TEMP 'pawtner-aplikasi'
 $namaBrowser = [IO.Path]::GetFileNameWithoutExtension($browser)
 $hp = Wait-Jendela $namaBrowser 'Pawtner Aplikasi' 1
 if (-not $hp) { Start-Process $browser -ArgumentList "--app=$alamat", "--user-data-dir=`"$profil`"", '--no-first-run', '--no-default-browser-check' }
