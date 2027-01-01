@@ -13,6 +13,8 @@ create table storage.buckets (id text primary key, name text, public boolean def
 create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text);
 alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:cardinality(string_to_array(name, '/')) - 1] $$;
+create schema net; create table net.kiriman (id bigserial primary key, url text, body jsonb);
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint language sql as $$ insert into net.kiriman (url, body) values (url, body) returning id $$;
 grant usage on schema auth, storage, public to anon, authenticated, service_role;
 grant select, insert, update, delete on storage.objects to authenticated;
 `

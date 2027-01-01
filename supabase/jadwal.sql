@@ -7,3 +7,5 @@ select cron.schedule('sapu-bayar', '*/5 * * * *', $$
   from public.kunci_sapu $$);
 -- Jam grooming 90 hari ke depan, tiap 00.05 WIB.
 select cron.schedule('perbarui-slot', '5 17 * * *', 'select public.perbarui_slot()');
+-- Pengingat H-1, tiap 09.00 WIB.
+select cron.schedule('ingatkan-besok', '0 2 * * *', 'select public.ingatkan_besok()');

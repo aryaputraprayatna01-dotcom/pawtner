@@ -1,11 +1,13 @@
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { reloadAppAsync } from 'expo'
 import { renderRouter } from 'expo-router/testing-library'
+import { openBrowserAsync } from 'expo-web-browser'
 import { adaSesiTersimpan, aturSesi, bersihkan, jawab, SESI_NAYA, supabase, terpanggil, tolak } from '@/uji/tiruan'
 import { daftar, gantiSandi, hapusAkun, masuk, periksaDaftar, periksaTelepon } from './aksi'
 
 jest.mock('@/lib/supabase', () => jest.requireActual('@/uji/tiruan'))
 jest.mock('expo', () => ({ ...jest.requireActual('expo'), reloadAppAsync: jest.fn() }))
+jest.mock('expo-web-browser', () => ({ openBrowserAsync: jest.fn(async () => ({ type: 'opened' })), openAuthSessionAsync: jest.fn() }))
 beforeEach(bersihkan)
 const tombol = (name: string) => screen.getByRole('button', { name })
 
@@ -103,4 +105,14 @@ describe('dibuka tanpa internet, tokennya sudah basi', () => {
     await buka(); await screen.findByText('Internetnya putus'); adaSesiTersimpan.mockReturnValue(false)
     await act(async () => aturSesi(null)); expect(await screen.findByText('Masuk dulu, yuk')).toBeOnTheScreen()
   })
+})
+test.each([['/daftar', null, 'Dengan daftar, kamu setuju sama syarat pemakaian dan kebijakan privasi.'], ['/akun', SESI_NAYA, null]] as const)('tautan hukum di %s membuka situsnya', async (alamat, sesi, kalimat) => {
+  process.env.EXPO_PUBLIC_SITUS = 'https://uji.id/'; aturSesi(sesi); await renderRouter('./src/app', { initialUrl: alamat })
+  const user = userEvent.setup(), tautan = (n: RegExp) => screen.getByRole(kalimat ? 'link' : 'button', { name: n })
+  await waitFor(() => expect(tautan(/kebijakan privasi/i)).toBeOnTheScreen()); if (kalimat) expect(screen.getByText(kalimat)).toBeOnTheScreen()
+  await user.press(tautan(/kebijakan privasi/i)); await user.press(tautan(/syarat pemakaian/i)); expect(jest.mocked(openBrowserAsync).mock.calls).toEqual([['https://uji.id/privasi.html'], ['https://uji.id/syarat.html']])
+  delete process.env.EXPO_PUBLIC_SITUS
+})
+test('tanpa alamat situs tidak ada tautan mati', async () => {
+  aturSesi(SESI_NAYA); await renderRouter('./src/app', { initialUrl: '/akun' }); await waitFor(() => expect(tombol('Keluar')).toBeOnTheScreen()); expect(screen.queryByText(/privasi/i)).toBeNull()
 })

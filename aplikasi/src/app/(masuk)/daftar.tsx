@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { daftar, periksaDaftar } from '@/fitur/akun/aksi'
+import { SetujuHukum } from '@/fitur/akun/Hukum'
 import { pesanGalat } from '@/lib/galat'
 import { Halaman } from '@/ui/Halaman'
 import { Galat, Isian } from '@/ui/Isian'
@@ -27,6 +28,7 @@ export default function Daftar() {
       <Isian label="Kata sandi" value={isi.sandi} onChangeText={ubah('sandi')} salah={salah.sandi} ket="Minimal 8 huruf." secureTextEntry autoCapitalize="none" autoComplete="new-password" textContentType="newPassword" />
       <Galat teks={galat} />
       <Tombol label="Daftar" onPress={() => { void kirim() }} sibuk={sibuk} />
+      <SetujuHukum />
     </Halaman>
   )
 }

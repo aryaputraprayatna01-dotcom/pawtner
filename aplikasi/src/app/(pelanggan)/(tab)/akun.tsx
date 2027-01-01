@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { hapusAkun, keluar, periksaTelepon } from '@/fitur/akun/aksi'
+import { BarisHukum } from '@/fitur/akun/Hukum'
 import { useProfil } from '@/fitur/akun/profil'
 import { useSesi } from '@/fitur/akun/sesi'
 import { pesanGalat } from '@/lib/galat'
@@ -48,6 +49,7 @@ export default function Akun() {
         {profil.data?.peran === 'admin' && <Tombol label="Buka admin" jenis="tinta" onPress={() => router.push('/admin')} />}
         {WA && <Tombol label="Tanya lewat WhatsApp" jenis="garis" onPress={() => { void Linking.openURL(`https://wa.me/${WA}`) }} />}
         <Tombol label="Keluar" jenis="garis" onPress={() => { void keluar().catch((e) => setGalat(pesanGalat(e))) }} />
+        <BarisHukum />
         <Tombol label="Hapus akun" jenis="teks" onPress={() => setTanya(true)} />
       </View>
       <Lembar buka={tanya} tutup={() => setTanya(false)} judul="Yakin mau hapus akun?">
