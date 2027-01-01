@@ -3,7 +3,7 @@ import { huruf, warna } from '@/tema'
 import { Teks } from './Teks'
 
 /** Pilihan pendek berjejer, satu yang dipilih. */
-export function Pilihan<T extends string>({ label, nilai, daftar, onPilih }: { label: string; nilai: T; daftar: readonly (readonly [T, string])[]; onPilih(n: T): void }) {
+export function Pilihan<T extends string>({ label, nilai, daftar, onPilih }: { label: string; nilai: T; daftar: readonly (readonly [T, string])[]; onPilih(n: NoInfer<T>): void }) {
   return (
     <View role="radiogroup" aria-label={label} style={gaya.wadah}>
       <Teks jenis="kecil" style={gaya.label}>{label}</Teks>

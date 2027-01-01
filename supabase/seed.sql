@@ -23,7 +23,6 @@ kamar as (
     ('Kamar besar', 'Kasur, halaman buat lari', 'anjing', 110000, 2, 'bruno')
   ) x(nama, isi, jenis, harga, jumlah, foto)
 )
-insert into public.slot_grooming (lokasi_id, mulai, kapasitas)
-select l.id, (h::date + j) at time zone 'Asia/Jakarta', 2
-from l, generate_series((now() at time zone 'Asia/Jakarta')::date, (now() at time zone 'Asia/Jakarta')::date + 90, interval '1 day') h,
-  unnest(array['09:00', '10:30', '13:00', '14:30', '16:00', '17:30']::time[]) j;
+-- Slotnya dibuat sendiri dari pola ini.
+insert into public.jam_grooming (lokasi_id, hari, jam, kapasitas)
+select l.id, h, j, 2 from l, generate_series(0, 6) h, unnest(array['09:00', '10:30', '13:00', '14:30', '16:00', '17:30']::time[]) j;

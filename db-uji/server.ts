@@ -141,6 +141,12 @@ async function simpanan(jalur: string[], url: URL, q: IncomingMessage, mentah: B
 const CONTOH = JSON.parse(readFileSync(new URL('./contoh.json', import.meta.url), 'utf8')) as { email: string; sandi: string; id: string }
 await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, '{"nama": "Naya"}')`, [CONTOH.id, CONTOH.email])
 sandi.set(CONTOH.email, CONTOH.sandi)
+// Sandinya sama dengan akun contoh.
+for (const [email, n, peran] of [['raka@contoh.id', 'Raka', 'petugas'], ['wulan@contoh.id', 'Wulan', 'admin']]) {
+  await db.query('insert into auth.users (email, raw_user_meta_data) values ($1, $2)', [email, { nama: n }])
+  await db.query('update profil set peran = $2 where id = (select id from auth.users where email = $1)', [email, peran])
+  sandi.set(email, CONTOH.sandi)
+}
 await db.exec(readFileSync(new URL('./contoh.sql', import.meta.url), 'utf8').replaceAll(':naya', `'${CONTOH.id}'`))
 for (const n of ['oyen', 'kinta']) {
   const jalur = `${CONTOH.id}/${n}.jpg`

@@ -104,7 +104,7 @@ test('status tercatat di riwayat', async () => {
 })
 test('data contoh bisa dipasang dan dipakai', async () => {
   await u.db.exec(readFileSync(new URL('../supabase/seed.sql', import.meta.url), 'utf8'))
-  expect((await satu(`select count(*)::int n, min(to_char(mulai at time zone 'Asia/Jakarta', 'HH24.MI')) jam from slot_grooming where kapasitas = 2`))).toEqual({ n: 91 * 6, jam: '09.00' })
+  expect((await satu(`select count(*)::int n, min(to_char(mulai at time zone 'Asia/Jakarta', 'HH24.MI')) jam from slot_grooming where kapasitas = 2 and mulai >= (${HARI} + 1)::timestamp at time zone 'Asia/Jakarta'`))).toEqual({ n: 90 * 6, jam: '09.00' })
   const besar = (await satu(`select id from tipe_kamar where nama = 'Kamar besar'`)).id
   expect((await nginep(naya, kinta, 1, 3, besar)).total).toBe(220_000)
 })

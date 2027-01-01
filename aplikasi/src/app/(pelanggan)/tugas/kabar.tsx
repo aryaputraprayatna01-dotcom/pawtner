@@ -69,8 +69,8 @@ function Form({ tugas: t }: { tugas: Tugas }) {
       <Isian label="Kabarnya" value={isi} onChangeText={setIsi} salah={salah.isi} multiline maxLength={500} placeholder={nginep ? 'Contoh: habis main tali, langsung tidur.' : 'Contoh: udah wangi, tinggal dijemput.'} />
       {nginep && (
         <>
-          <Pilihan<Makan | ''> label="Makannya" nilai={makan} daftar={Object.entries(NAMA_MAKAN) as [Makan, string][]} onPilih={setMakan} />
-          <Pilihan<BuangAir | ''> label="Pup sama pipis" nilai={buangAir} daftar={Object.entries(NAMA_BUANG_AIR) as [BuangAir, string][]} onPilih={setBuangAir} />
+          <Pilihan label="Makannya" nilai={makan} daftar={Object.entries(NAMA_MAKAN) as [Makan, string][]} onPilih={setMakan} />
+          <Pilihan label="Pup sama pipis" nilai={buangAir} daftar={Object.entries(NAMA_BUANG_AIR) as [BuangAir, string][]} onPilih={setBuangAir} />
           <Isian label="Berat (kg)" value={berat} onChangeText={setBerat} keyboardType="decimal-pad" placeholder="Contoh: 4,8"
             salah={salah.berat ?? (turun ? `Turun banyak dari ${tulisBerat(dulu!)}. Timbang ulang, terus lapor ke admin.` : undefined)} ket={dulu === null ? undefined : `Terakhir ${tulisBerat(dulu)}.`} />
         </>

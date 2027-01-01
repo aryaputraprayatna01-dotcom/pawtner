@@ -1,3 +1,4 @@
+import { router } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
@@ -44,6 +45,7 @@ export default function Akun() {
       {berubah && <Tombol label="Simpan nomor" jenis="tinta" onPress={() => { void simpanTelepon() }} sibuk={sibuk === 'telepon'} mati={salah !== undefined} />}
       <Galat teks={galat ?? (profil.isError ? pesanGalat(profil.error) : undefined)} />
       <View style={{ gap: 12, marginTop: 26 }}>
+        {profil.data?.peran === 'admin' && <Tombol label="Buka admin" jenis="tinta" onPress={() => router.push('/admin')} />}
         {WA && <Tombol label="Tanya lewat WhatsApp" jenis="garis" onPress={() => { void Linking.openURL(`https://wa.me/${WA}`) }} />}
         <Tombol label="Keluar" jenis="garis" onPress={() => { void keluar().catch((e) => setGalat(pesanGalat(e))) }} />
         <Tombol label="Hapus akun" jenis="teks" onPress={() => setTanya(true)} />

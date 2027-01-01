@@ -33,7 +33,7 @@ export function Halaman({ judul, balik = false, tab = false, sampul, bawah, chil
 
 const gaya = StyleSheet.create({
   penuh: { flex: 1 },
-  isi: { paddingHorizontal: 20, paddingBottom: 28, flexGrow: 1 },
+  isi: { paddingHorizontal: 20, paddingBottom: 28, flexGrow: 1, width: '100%', maxWidth: 820, alignSelf: 'center' }, // di web tidak melebar penuh
   judul: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 14, marginBottom: 14 },
   sampul: { height: 172, marginHorizontal: -20, justifyContent: 'flex-end', padding: 14 },
   balikBulat: { width: 48, height: 48, borderRadius: 24, backgroundColor: warna.putih, alignItems: 'center', justifyContent: 'center' },
