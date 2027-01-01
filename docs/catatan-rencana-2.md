@@ -23,3 +23,9 @@ Diuji: 99 uji database dan Midtrans palsu, 104 uji layar, paket Android jadi, 40
 - Pemilik belum diberi tahu kalau ada refund `manual`. Masuk Rencana 4. Sementara ini lihat tabel `refund`.
 - Nomor HP pelanggan boleh kosong, padahal dipakai untuk refund `manual`.
 - Tanda tangan kabar diperiksa dengan Signature Secret Key, bukan Server Key. Ketahuan waktu menyambung, dari dokumen Midtrans.
+
+## Sambungan ke Supabase uji (1 Januari 2027)
+
+Terkirim lewat dasbor: tiga migrasi (sidik sama dengan yang diuji), fungsi `bayar`, `midtrans-kabar`, `sapu` (bentuk kecil dari `rolldown --minify`), dan jadwal `sapu-bayar` tiap 5 menit. Migrasi 20270103* tidak boleh diubah lagi.
+Terbukti di server: kabar palsu 403, `bayar` tanpa login 401, token pelanggan diterima. Belum: Snap menjawab 403, menunggu izin Server Key dibetulkan pemilik.
+Akun Midtrans-nya dipakai bareng proyek lain ("coffe shop"): jangan Regenerate kunci dan jangan ubah Notification URL-nya.
