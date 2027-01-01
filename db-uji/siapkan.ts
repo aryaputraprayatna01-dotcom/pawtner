@@ -27,6 +27,7 @@ export type Uji = {
 }
 
 let induk: Promise<PGlite> | undefined
+let terakhir: PGlite | undefined
 
 async function buatInduk() {
   const db = new PGlite()
@@ -40,7 +41,8 @@ async function buatInduk() {
 /** Database baru yang bersih untuk tiap uji. Migrasi cuma dijalankan sekali per berkas. */
 export async function siapkan(): Promise<Uji> {
   induk ??= buatInduk()
-  const db = (await (await induk).clone()) as PGlite
+  await terakhir?.close() // tiap salinan makan puluhan MB, jadi yang lama ditutup
+  const db = (terakhir = (await (await induk).clone()) as PGlite)
   return {
     db,
     async buatAkun(email, nama = 'Uji') {
