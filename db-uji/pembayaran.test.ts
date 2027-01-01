@@ -84,8 +84,14 @@ test('sudah dibatalkan lalu dibayar: uang balik walau kamarnya kosong', async ()
   const { id, order } = await siapBayar(); await batalkan(naya, id)
   expect(await kabar(order)).toBe('direfund'); expect((await refund(id)).persen).toBe(100)
 })
+test('akun tidak bisa dihapus selagi uangnya masih mungkin masuk', async () => {
+  const a = await siapBayar(); await lewatkanTahanan(a.id)
+  expect(await u.galat(hapusAkun(naya))).toBe('MASIH_CEK_BAYAR')
+  await u.db.query(`update pembayaran set status = 'gagal'`); expect(await u.galat(hapusAkun(naya))).toBe('MASIH_CEK_BAYAR')
+  await u.db.query(`update pembayaran set dibuat_pada = now() - interval '2 hours'`); expect(await u.galat(hapusAkun(naya))).toBe('LOLOS')
+})
 test('akunnya dihapus lalu uangnya masuk: tetap tercatat harus balik', async () => {
-  const { id, order } = await siapBayar(); await lewatkanTahanan(id); await hapusAkun(naya)
+  const { id, order } = await siapBayar(); await lewatkanTahanan(id); await u.db.query(`update pembayaran set dibuat_pada = now() - interval '2 hours'`); await hapusAkun(naya)
   expect(await kabar(order)).toBe('direfund'); expect((await refund(id)).jumlah).toBe(380_000)
 })
 test('pelanggan tidak bisa melunasi sendiri, dan cuma melihat miliknya', async () => {

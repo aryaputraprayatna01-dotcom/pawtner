@@ -22,6 +22,7 @@ const TEKS = new Map([
   ['TERLALU_MEPET', 'Ganti jadwal paling lambat 24 jam sebelumnya, ya.'],
   ['TIDAK_BISA_GANTI', 'Jadwal pesanan ini nggak bisa diganti.'],
   ['MASIH_ADA_REFUND', 'Masih ada uang yang belum balik ke kamu. Tunggu beres dulu, ya.'],
+  ['MASIH_CEK_BAYAR', 'Pembayaranmu masih kami cek. Coba lagi 2 jam lagi, ya.'],
   ['MASIH_ADA_PESANAN', 'Masih ada pesanan yang jalan. Tunggu selesai dulu, ya.'],
   ['invalid_credentials', 'Email atau kata sandinya salah.'],
   ['user_already_exists', 'Email ini udah terdaftar. Masuk aja, ya.'],

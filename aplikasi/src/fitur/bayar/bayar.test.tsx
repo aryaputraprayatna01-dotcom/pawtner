@@ -16,7 +16,7 @@ const buka = WebBrowser.openAuthSessionAsync as jest.Mock
 const user = userEvent.setup()
 const buat = (x: Partial<Pesanan>): Pesanan => ({
   id: 'p1', jenis: 'penitipan', status_tampil: 'menunggu_bayar', total: 380000, sisa_detik: 900, hewan_id: 'h1', nama_hewan: 'Oyen', nama_item: 'Dekat jendela', mulai: null, masuk: '2027-01-19', pulang: '2027-01-23', catatan: null,
-  lokasi_id: 'l1', tipe_kamar_id: 'k1', sudah_ganti: false, bayar_status: null, refund_jumlah: null, refund_status: null, refund_tujuan: null, ...x,
+  lokasi_id: 'l1', tipe_kamar_id: 'k1', sudah_ganti: false, bayar_status: null, refund_jumlah: null, refund_status: null, refund_tujuan: null, dibuat_pada: '2027-01-09T06:20:00Z', ...x,
 })
 const lunas = buat({ status_tampil: 'dikonfirmasi', bayar_status: 'lunas', sisa_detik: 0 })
 const mandi = buat({ ...lunas, jenis: 'grooming', nama_item: 'Mandi', mulai: '2027-01-19T02:00:00Z', masuk: null, pulang: null, tipe_kamar_id: null })

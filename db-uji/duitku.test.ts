@@ -76,7 +76,7 @@ test('kabar palsu, kosong, dan jumlah beda tidak mengubah apa pun', async () => 
   expect(await layaniKabar(alat(), d.kabar('PWT-asing', { resultCode: '00' }))).toBe(200)
 })
 test('kabar gagal: masih bisa bayar lagi', async () => {
-  const id = await siapBayar(), o = await order(); expect(await layaniKabar(alat(), d.kabar(o, { resultCode: '02' }))).toBe(200); expect(await status(id)).toBe('menunggu_bayar')
+  const id = await siapBayar(), o = await order(); expect(await layaniKabar(alat(), d.kabar(o, { resultCode: '01' }))).toBe(200); expect((await u.db.query('select status from pembayaran')).rows).toEqual([{ status: 'gagal' }]); expect(await status(id)).toBe('menunggu_bayar')
   d.ubah(o, '00'); expect(await layaniKabar(alat(), d.kabar(o))).toBe(200); expect(await status(id)).toBe('dikonfirmasi')
 })
 test('uang telat dan kamar diambil: batal, refund manual penuh', async () => {

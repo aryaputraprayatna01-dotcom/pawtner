@@ -7,7 +7,7 @@ import DaftarPesanan from '@/app/(pelanggan)/(tab)/pesanan'
 import RincianPesanan from '@/app/(pelanggan)/pesanan/[id]'
 import { aturFokus } from '@/lib/kueri'
 import { bekukanTanggal, bersihkan, jawab, tampil, terpanggil, tolak } from '@/uji/tiruan'
-import { pilihSorotan, type Pesanan } from './data'
+import { perluDipantau, pilihSorotan, type Pesanan } from './data'
 import { HitungMundur } from './HitungMundur'
 import { jendelaMalam } from './Kalung'
 
@@ -17,13 +17,21 @@ jest.mock('expo-router', () => ({ ...jest.requireActual('expo-router'), useLocal
 
 const user = userEvent.setup()
 const tombol = (name: string) => screen.getByRole('button', { name })
-const buat = (x: Partial<Pesanan>): Pesanan => ({ id: 'p1', jenis: 'penitipan', status_tampil: 'menunggu_bayar', total: 380000, sisa_detik: 900, hewan_id: 'h1', nama_hewan: 'Oyen', nama_item: 'Dekat jendela', mulai: null, masuk: '2027-01-19', pulang: '2027-01-23', catatan: null, lokasi_id: 'l1', tipe_kamar_id: 'k1', sudah_ganti: false, bayar_status: null, refund_jumlah: null, refund_status: null, refund_tujuan: null, ...x })
+const buat = (x: Partial<Pesanan>): Pesanan => ({ id: 'p1', jenis: 'penitipan', status_tampil: 'menunggu_bayar', total: 380000, sisa_detik: 900, hewan_id: 'h1', nama_hewan: 'Oyen', nama_item: 'Dekat jendela', mulai: null, masuk: '2027-01-19', pulang: '2027-01-23', catatan: null, lokasi_id: 'l1', tipe_kamar_id: 'k1', sudah_ganti: false, bayar_status: null, refund_jumlah: null, refund_status: null, refund_tujuan: null, dibuat_pada: '2027-01-09T06:20:00Z', ...x })
 const tungguBayar = buat({})
 const sedangNginep = buat({ id: 'p2', status_tampil: 'berjalan', masuk: '2027-01-08', pulang: '2027-01-12', sisa_detik: 0 })
 const mandiBesok = buat({ id: 'p3', jenis: 'grooming', status_tampil: 'dikonfirmasi', nama_hewan: 'Kinta', nama_item: 'Mandi', mulai: '2027-01-10T02:00:00Z', masuk: null, pulang: null })
 const nginepNanti = buat({ id: 'p4', status_tampil: 'dikonfirmasi' })
 const selesai = buat({ id: 'p5', status_tampil: 'selesai', masuk: '2027-01-02', pulang: '2027-01-04' })
 const kedaluwarsa = buat({ status_tampil: 'kedaluwarsa', sisa_detik: 0 })
+
+test('tagihan dipantau sampai jelas, termasuk yang dibayar di detik terakhir', () => {
+  const pada = (menit: number) => Date.parse('2027-01-09T06:20:00Z') + menit * 60_000
+  const buka = buat({ bayar_status: 'menunggu' }), habis = buat({ bayar_status: 'menunggu', status_tampil: 'kedaluwarsa', sisa_detik: 0 })
+  expect(perluDipantau(buka, pada(5))).toBe(true); expect(perluDipantau(habis, pada(16))).toBe(true)
+  expect(perluDipantau(habis, pada(31))).toBe(false)
+  expect(perluDipantau(tungguBayar, pada(5))).toBe(false); expect(perluDipantau(buat({ bayar_status: 'lunas', status_tampil: 'dikonfirmasi' }), pada(5))).toBe(false)
+})
 
 beforeEach(() => { bersihkan(); bekukanTanggal('2027-01-09T06:24:00Z'); jawab('hewan', [{ id: 'h1', nama: 'Oyen', foto_path: null }]); jawab('profil', { nama: 'Naya Putri', telepon: null }) })
 afterEach(() => { jest.useRealTimers(); jest.restoreAllMocks() })

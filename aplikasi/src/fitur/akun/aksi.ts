@@ -43,9 +43,7 @@ export async function gantiSandi({ email, kode, sandi }: { email: string; kode: 
 export async function hapusAkun() {
   const { data: { session } } = await supabase.auth.getSession()
   if (!session) return
-  const { data: pesanan, error } = await supabase.from('pesanan_saya').select('status_tampil')
-  cek({ error })
-  if (pesanan?.some((p) => ['menunggu_bayar', 'dikonfirmasi', 'berjalan'].includes(p.status_tampil))) throw { message: 'MASIH_ADA_PESANAN' }
+  cek(await supabase.rpc('cek_hapus_akun')) // sebelum foto, supaya yang ditolak tidak kehilangan fotonya
   for (const nama of ['hewan', 'vaksin']) {
     const bucket = supabase.storage.from(nama)
     const { data: isi, error: galat } = await bucket.list(session.user.id, { limit: 1000 })

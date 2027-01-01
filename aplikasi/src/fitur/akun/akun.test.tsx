@@ -1,7 +1,7 @@
 import { act, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { reloadAppAsync } from 'expo'
 import { renderRouter } from 'expo-router/testing-library'
-import { adaSesiTersimpan, aturSesi, bersihkan, jawab, SESI_NAYA, supabase, terpanggil } from '@/uji/tiruan'
+import { adaSesiTersimpan, aturSesi, bersihkan, jawab, SESI_NAYA, supabase, terpanggil, tolak } from '@/uji/tiruan'
 import { daftar, gantiSandi, hapusAkun, masuk, periksaDaftar, periksaTelepon } from './aksi'
 
 jest.mock('@/lib/supabase', () => jest.requireActual('@/uji/tiruan'))
@@ -39,15 +39,15 @@ test('ganti sandi yang gagal di langkah kedua bisa dicoba lagi tanpa kode baru',
   expect(supabase.auth.verifyOtp).toHaveBeenCalledTimes(1)
 })
 
-test('hapusAkun berhenti kalau masih ada pesanan jalan', async () => {
-  aturSesi(SESI_NAYA); jawab('pesanan_saya', [{ status_tampil: 'selesai' }, { status_tampil: 'dikonfirmasi' }])
-  await expect(hapusAkun()).rejects.toMatchObject({ message: 'MASIH_ADA_PESANAN' })
+test.each(['MASIH_ADA_PESANAN', 'MASIH_ADA_REFUND', 'MASIH_CEK_BAYAR'])('hapusAkun berhenti sebelum fotonya dihapus: %s', async (message) => {
+  aturSesi(SESI_NAYA); tolak('cek_hapus_akun', { message })
+  await expect(hapusAkun()).rejects.toMatchObject({ message })
   expect(supabase.storage.from).not.toHaveBeenCalled()
   expect(terpanggil('hapus_akun')).toEqual([])
   expect(supabase.auth.signOut).not.toHaveBeenCalled()
 })
 test('hapusAkun menghapus foto di dua tempat, lalu akunnya, lalu keluar', async () => {
-  aturSesi(SESI_NAYA); jawab('pesanan_saya', [{ status_tampil: 'kedaluwarsa' }, { status_tampil: 'selesai' }])
+  aturSesi(SESI_NAYA)
   await hapusAkun()
   expect(supabase.storage.from.mock.calls).toEqual(expect.arrayContaining([['hewan'], ['vaksin']]))
   expect(supabase.storage.from('hewan').remove).toHaveBeenCalledWith(['naya/oyen.jpg'])

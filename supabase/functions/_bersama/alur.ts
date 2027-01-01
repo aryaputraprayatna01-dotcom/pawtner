@@ -74,7 +74,8 @@ async function mulai(alat: Alat, pesanan: string, akun: { nama: string; email: s
 export async function layaniKabar(alat: Alat, k: Kabar): Promise<number> {
   if (!(await tandaSah(k, alat.merchant, alat.kunci))) return 403
   try {
-    await terapkan(alat, k.merchantOrderId, bacaHasil(k.resultCode), k.amount, k.paymentCode, k.reference)
+    // Di kabar, 01 artinya gagal. Di jawaban status, 01 artinya masih ditunggu.
+    await terapkan(alat, k.merchantOrderId, k.resultCode === '00' ? 'lunas' : 'gagal', k.amount, k.paymentCode, k.reference)
     return 200
   } catch (e) {
     console.error('kabar', k.merchantOrderId, e)

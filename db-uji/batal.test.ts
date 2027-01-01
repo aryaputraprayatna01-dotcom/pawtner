@@ -107,6 +107,7 @@ test('status refund tidak mundur', async () => {
 })
 test('akun tidak bisa dihapus selagi uangnya belum balik', async () => {
   const id = await lunasNginep(); await batal(naya, id, 100)
+  expect(await u.galat(u.sebagai(naya, (t) => t.query('select cek_hapus_akun()')))).toBe('MASIH_ADA_REFUND') // dipanggil aplikasi sebelum menghapus foto
   expect(await u.galat(hapusAkun(naya))).toBe('MASIH_ADA_REFUND'); await tutupRefund(id, 'manual'); expect(await u.galat(hapusAkun(naya))).toBe('MASIH_ADA_REFUND')
   await tutupRefund(id, 'selesai'); expect(await u.galat(hapusAkun(naya))).toBe('LOLOS')
 })
