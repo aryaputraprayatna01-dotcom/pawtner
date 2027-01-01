@@ -10,7 +10,7 @@ import { BelumAdaAnabul, PilihAnabul } from '@/fitur/pesan/PilihAnabul'
 import { adaPenuh, KOSONG } from '@/fitur/pesan/rentang'
 import { rupiah } from '@/lib/format'
 import { pesanGalat } from '@/lib/galat'
-import { hariIni, selisihHari, tambahHari, tulisTanggal } from '@/lib/tanggal'
+import { hariIni, selisihHari, tambahHari, tulisRentang } from '@/lib/tanggal'
 import { huruf, warna } from '@/tema'
 import { Halaman } from '@/ui/Halaman'
 import { Check, TriangleAlert } from '@/ui/ikon'
@@ -55,7 +55,7 @@ function Pesan({ anabul: a, onGanti }: { anabul: Anabul; onGanti(id: string): vo
   const kurang = useVaksinKurang(a.id, pulang)
   const terlaluLama = malam > PALING_LAMA
   const ket = !masuk ? 'Masuknya tanggal berapa?' : !pulang ? 'Pulangnya tanggal berapa?' : terlaluLama ? `Paling lama ${PALING_LAMA} malam, ya.`
-    : `${malam} malam, ${masuk.slice(0, 7) === pulang.slice(0, 7) ? Number(masuk.slice(8)) : tulisTanggal(masuk)}–${tulisTanggal(pulang)}`
+    : `${malam} malam, ${tulisRentang(masuk, pulang)}`
 
   const booking = () => {
     if (!kamar || !masuk || !pulang) return

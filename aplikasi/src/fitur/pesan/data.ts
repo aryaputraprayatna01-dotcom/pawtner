@@ -46,6 +46,18 @@ export const useSlot = (lokasiId: string | undefined, tgl: string) => useQuery({
   },
 })
 
+/** Harga termurah buat ditulis "Mulai Rp…" di beranda. */
+export const useHargaMulai = () => useQuery({
+  queryKey: ['harga-mulai'], staleTime: 60 * 60_000,
+  queryFn: async () => {
+    const [g, n] = await Promise.all([
+      supabase.from('paket_grooming').select('harga').order('harga').limit(1), supabase.from('tipe_kamar').select('harga_malam').order('harga_malam').limit(1),
+    ])
+    if (g.error || n.error) throw g.error ?? n.error
+    return { grooming: g.data[0]?.harga as number | undefined, nginep: n.data[0]?.harga_malam as number | undefined }
+  },
+})
+
 export function useBuatPesanan() {
   const kueri = useQueryClient()
   return useMutation({

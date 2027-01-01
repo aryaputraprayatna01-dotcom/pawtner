@@ -79,7 +79,7 @@ function Rincian({ anabul: a }: { anabul: Hewan }) {
         <Pressable key={v.jenis} role="button" aria-label={`${NAMA_VAKSIN[v.jenis]}, catat vaksin`} style={gaya.baris}
           onPress={() => router.push({ pathname: '/anabul/vaksin', params: { hewan: a.id, jenis: v.jenis } })}>
           <Teks jenis="tebal">{NAMA_VAKSIN[v.jenis]}</Teks>
-          <Teks style={[{ fontFamily: huruf.sedang }, v.status !== 'aman' && { color: warna.merah }]}>
+          <Teks style={[{ fontFamily: huruf.sedang }, v.status !== 'aman' && { color: v.jenis === 'lepto' ? warna.redup : warna.merah } /* lepto disarankan, tidak wajib */]}>
             {v.sampai === null ? 'Belum dicatat' : v.status === 'habis' ? `Habis ${bulanPendek(v.sampai)}` : `Sampai ${bulanPendek(v.sampai)}`}
           </Teks>
         </Pressable>

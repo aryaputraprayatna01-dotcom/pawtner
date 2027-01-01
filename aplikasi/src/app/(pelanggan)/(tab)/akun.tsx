@@ -1,7 +1,8 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Linking, View } from 'react-native'
 import { hapusAkun, keluar, periksaTelepon } from '@/fitur/akun/aksi'
+import { useProfil } from '@/fitur/akun/profil'
 import { useSesi } from '@/fitur/akun/sesi'
 import { pesanGalat } from '@/lib/galat'
 import { supabase } from '@/lib/supabase'
@@ -17,14 +18,7 @@ export default function Akun() {
   const { sesi } = useSesi()
   const id = sesi?.user.id ?? ''
   const kueri = useQueryClient()
-  const profil = useQuery({
-    queryKey: ['profil'], enabled: id !== '',
-    queryFn: async () => {
-      const { data, error } = await supabase.from('profil').select('nama, telepon').eq('id', id).single()
-      if (error) throw error
-      return data as { nama: string; telepon: string | null }
-    },
-  })
+  const profil = useProfil()
   const [telepon, setTelepon] = useState<string>()
   const [galat, setGalat] = useState<string>()
   const [sibuk, setSibuk] = useState<'telepon' | 'hapus'>()

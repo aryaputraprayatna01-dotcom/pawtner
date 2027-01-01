@@ -8,7 +8,12 @@ export const tambahHari = (tgl: string, n: number) => new Date(Date.parse(tgl) +
 export const selisihHari = (dari: string, sampai: string) => (Date.parse(sampai) - Date.parse(dari)) / HARI
 export const namaBulan = (tgl: string) => BULAN[Number(tgl.slice(5, 7)) - 1]
 export const tulisTanggal = (tgl: string) => `${Number(tgl.slice(8, 10))} ${namaBulan(tgl)}`
-export const namaHari = (tgl: string) => ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'][new Date(tgl).getUTCDay()]
+export const namaHariLengkap = (tgl: string) => ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][new Date(tgl).getUTCDay()]
+export const namaHari = (tgl: string) => namaHariLengkap(tgl).slice(0, 3)
+/** '19–23 Januari', atau '30 Januari–2 Februari' */
+export const tulisRentang = (dari: string, sampai: string) => `${dari.slice(0, 7) === sampai.slice(0, 7) ? Number(dari.slice(8)) : tulisTanggal(dari)}–${tulisTanggal(sampai)}`
+/** 'hari ini', 'besok', atau 'Sabtu, 16 Januari' */
+export const tulisKapan = (tgl: string, hari: string) => (tgl === hari ? 'hari ini' : tgl === tambahHari(hari, 1) ? 'besok' : `${namaHariLengkap(tgl)}, ${tulisTanggal(tgl)}`)
 export const tulisJam = (iso: string) => new Date(Date.parse(iso) + WIB).toISOString().slice(11, 16).replace(':', '.')
 
 /** Malam ke berapa dari berapa, atau null kalau hari itu tidak sedang nginep. */

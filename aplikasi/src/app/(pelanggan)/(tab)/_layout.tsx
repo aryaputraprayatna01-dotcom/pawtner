@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router'
-import { House, PawPrint, User } from '@/ui/ikon'
+import { ClipboardList, House, PawPrint, User } from '@/ui/ikon'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { huruf, warna } from '@/tema'
 
@@ -13,6 +13,7 @@ export default function Tab() {
     }}>
       <Tabs.Screen name="index" options={{ title: 'Beranda', tabBarIcon: ({ color }) => <House size={22} color={color} /> }} />
       <Tabs.Screen name="anabul" options={{ title: 'Anabul', tabBarIcon: ({ color }) => <PawPrint size={22} color={color} /> }} />
+      <Tabs.Screen name="pesanan" options={{ title: 'Pesanan', tabBarIcon: ({ color }) => <ClipboardList size={22} color={color} /> }} />
       <Tabs.Screen name="akun" options={{ title: 'Akun', tabBarIcon: ({ color }) => <User size={22} color={color} /> }} />
     </Tabs>
   )
