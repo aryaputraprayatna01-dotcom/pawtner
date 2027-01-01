@@ -3,6 +3,7 @@ import { router } from 'expo-router'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useProfil } from '@/fitur/akun/profil'
 import { useUrlFoto } from '@/fitur/anabul/foto'
+import { Ajak } from '@/fitur/notif/Ajak'
 import { kerjaan, sudahBeres, useTugas, type Tugas } from '@/fitur/tugas/data'
 import { tulisJam, useHari } from '@/lib/tanggal'
 import { huruf, warna } from '@/tema'
@@ -32,6 +33,7 @@ export default function DaftarTugas() {
           </View>
         )}
       </View>
+      <Ajak teks="Mau dikabarin kalau ada tugas baru?" />
       {sisa[0] && <Utama tugas={sisa[0]} hari={hari} />}
       {[...sisa.slice(1), ...beres].map((t) => <Baris key={t.pesanan_id} tugas={t} hari={hari} beres={sudahBeres(t, hari)} />)}
     </Halaman>

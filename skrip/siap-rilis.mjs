@@ -6,7 +6,9 @@ import { kurangUsaha } from '../situs/bangun.mjs'
 const akar = new URL('../', import.meta.url), ada = (p) => existsSync(new URL(p, akar)), baca = (p) => readFileSync(new URL(p, akar), 'utf8')
 const json = (p) => (ada(p) ? JSON.parse(baca(p)) : {})
 const { expo } = json('aplikasi/app.json'), eas = json('aplikasi/eas.json')
-const env = ada('aplikasi/.env') ? Object.fromEntries(baca('aplikasi/.env').split(/\r?\n/).filter((l) => /^\w+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()])) : {}
+// .env menunjuk ke proyek uji. Yang dikirim ke toko isinya dari .env.asli.
+const PROYEK_UJI = 'rbuxdqxivgljmmwdymqb'
+const env = ada('aplikasi/.env.asli') ? Object.fromEntries(baca('aplikasi/.env.asli').split(/\r?\n/).filter((l) => /^\w+=/.test(l)).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1).trim()])) : {}
 const sidik = (p) => (ada(p) ? createHash('sha256').update(readFileSync(new URL(p, akar))).digest('hex').slice(0, 16) : '')
 const png = (p) => { if (!ada(p)) return ''; const b = readFileSync(new URL(p, akar)); return `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}` }
 // Teks toko: tiap judul di toko.md menulis batasnya, misalnya "## Deskripsi pendek (80)".
@@ -24,8 +26,9 @@ const kode = [
 const kurang = kurangUsaha()
 const pemilik = [
   [`Data usaha di situs/usaha.json${kurang.length ? `, kosong: ${kurang.join(', ')}` : ''}`, kurang.length === 0],
-  ['Alamat situs di aplikasi/.env (EXPO_PUBLIC_SITUS)', /^https:\/\//.test(env.EXPO_PUBLIC_SITUS ?? '')],
-  ['Nomor WhatsApp di aplikasi/.env (EXPO_PUBLIC_WHATSAPP)', /^62\d{8,13}$/.test(env.EXPO_PUBLIC_WHATSAPP ?? '')],
+  ['Proyek Supabase asli di aplikasi/.env.asli, bukan proyek uji', /^https:\/\/\w+\.supabase\.co$/.test(env.EXPO_PUBLIC_SUPABASE_URL ?? '') && !env.EXPO_PUBLIC_SUPABASE_URL.includes(PROYEK_UJI) && /^sb_publishable_/.test(env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '')],
+  ['Alamat situs di aplikasi/.env.asli (EXPO_PUBLIC_SITUS)', /^https:\/\//.test(env.EXPO_PUBLIC_SITUS ?? '')],
+  ['Nomor WhatsApp di aplikasi/.env.asli (EXPO_PUBLIC_WHATSAPP)', /^62\d{8,13}$/.test(env.EXPO_PUBLIC_WHATSAPP ?? '')],
   ['Proyek Expo tersambung (eas init)', Boolean(expo.extra?.eas?.projectId)],
   ['Kunci Firebase buat notifikasi Android (google-services.json)', ada('aplikasi/google-services.json') && Boolean(expo.android?.googleServicesFile)],
   ['Teks kesehatan ditinjau dokter hewan (docs/teks-kesehatan.md)', ada('docs/teks-kesehatan.md') && /^Ditinjau oleh: \S/m.test(baca('docs/teks-kesehatan.md'))],

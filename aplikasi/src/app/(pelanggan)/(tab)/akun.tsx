@@ -6,6 +6,7 @@ import { hapusAkun, keluar, periksaTelepon } from '@/fitur/akun/aksi'
 import { BarisHukum } from '@/fitur/akun/Hukum'
 import { useProfil } from '@/fitur/akun/profil'
 import { useSesi } from '@/fitur/akun/sesi'
+import { Ajak } from '@/fitur/notif/Ajak'
 import { pesanGalat } from '@/lib/galat'
 import { supabase } from '@/lib/supabase'
 import { Halaman } from '@/ui/Halaman'
@@ -45,7 +46,8 @@ export default function Akun() {
       <Isian label="Nomor HP" ket="Buat dihubungi petugas kalau ada apa-apa." value={telepon ?? profil.data?.telepon ?? ''} onChangeText={setTelepon} salah={salah} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" />
       {berubah && <Tombol label="Simpan nomor" jenis="tinta" onPress={() => { void simpanTelepon() }} sibuk={sibuk === 'telepon'} mati={salah !== undefined} />}
       <Galat teks={galat ?? (profil.isError ? pesanGalat(profil.error) : undefined)} />
-      <View style={{ gap: 12, marginTop: 26 }}>
+      <View style={{ marginTop: 20 }}><Ajak lengkap teks="Mau dikabarin soal jadwal dan anabulmu?" /></View>
+      <View style={{ gap: 12, marginTop: 12 }}>
         {profil.data?.peran === 'admin' && <Tombol label="Buka admin" jenis="tinta" onPress={() => router.push('/admin')} />}
         {WA && <Tombol label="Tanya lewat WhatsApp" jenis="garis" onPress={() => { void Linking.openURL(`https://wa.me/${WA}`) }} />}
         <Tombol label="Keluar" jenis="garis" onPress={() => { void keluar().catch((e) => setGalat(pesanGalat(e))) }} />

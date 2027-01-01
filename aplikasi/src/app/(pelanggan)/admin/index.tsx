@@ -1,6 +1,7 @@
 import { router, type Href } from 'expo-router'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { useRpc, useTabel, type Kamar, type PesananAdmin, type Refund, type VaksinAdmin } from '@/fitur/admin/data'
+import { Ajak } from '@/fitur/notif/Ajak'
 import { rupiah } from '@/lib/format'
 import { hariIni, namaHari, namaHariLengkap, tambahHari, tulisJam, tulisKapan, tulisTanggal, useHari } from '@/lib/tanggal'
 import { huruf, warna } from '@/tema'
@@ -32,6 +33,7 @@ export default function HariIni() {
   return (
     <Halaman judul={judul} balik>
       <Teks jenis="redup" style={{ marginTop: -8 }}>{nginep} anabul nginep, {mandi} mandi hari ini.</Teks>
+      <View style={{ marginTop: 14 }}><Ajak teks="Mau dikabarin kalau ada pesanan baru atau uang yang harus dibalikin?" /></View>
       <Teks jenis="h2" style={gaya.h2}>Belum beres</Teks>
       {tugas.length === 0 && <Teks>Semua beres.</Teks>}
       {tugas.map(([t, ke], i) => <Baris key={`${t}${i}`} judul={t} onPress={() => router.push(ke)} />)}

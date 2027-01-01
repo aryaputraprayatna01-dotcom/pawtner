@@ -49,6 +49,14 @@
           "cameraPermission": "Pawtner butuh kamera buat motret anabul dan buku vaksinnya.",
           "microphonePermission": false
         }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notif.png",
+          "color": "#c9301c",
+          "defaultChannel": "kabar"
+        }
       ]
     ],
     "experiments": {

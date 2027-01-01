@@ -1,3 +1,4 @@
+import { lepasNotif } from '@/fitur/notif/data'
 import { supabase } from '@/lib/supabase'
 
 type Pendaftar = { nama: string; email: string; sandi: string }
@@ -29,7 +30,10 @@ export async function masuk(email: string, sandi: string) {
 }
 
 // scope local: tetap bisa keluar walau internet putus.
-export async function keluar() { cek(await supabase.auth.signOut({ scope: 'local' })) }
+export async function keluar() {
+  await lepasNotif()
+  cek(await supabase.auth.signOut({ scope: 'local' }))
+}
 
 export async function kirimLupaSandi(email: string) { cek(await supabase.auth.resetPasswordForEmail(rapikan(email))) }
 
