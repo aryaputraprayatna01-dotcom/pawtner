@@ -24,7 +24,7 @@
   // Di HP batang gulung tidak kelihatan, jadi di sini disembunyikan juga.
   const app = document.querySelector('iframe')
   app.addEventListener('load', () => { app.contentDocument.head.insertAdjacentHTML('beforeend', '<style>*{scrollbar-width:none}</style>') })
-  addEventListener('resize', ukur); ukur(); detak(); setInterval(detak, 10000)
+  new ResizeObserver(ukur).observe(document.documentElement); detak(); setInterval(detak, 10000)
 </script>
 </body>
 </html>

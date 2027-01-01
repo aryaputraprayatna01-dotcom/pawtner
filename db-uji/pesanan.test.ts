@@ -152,3 +152,20 @@ test('data contoh bisa dipasang dan dipakai', async () => {
   const besar = (await satu(`select id from tipe_kamar where nama = 'Kamar besar'`)).id
   expect((await nginep(naya, kinta, 1, 3, besar)).total).toBe(220_000)
 })
+test('paling banyak 3 tahanan per akun, dan mengulang yang sama tetap boleh', async () => {
+  await u.db.query('update tipe_kamar set jumlah = 9')
+  const p = await nginep(naya, oyen, 1, 2); await nginep(naya, oyen, 3, 4); await nginep(naya, oyen, 5, 6)
+  expect(await u.galat(nginep(naya, oyen, 7, 8))).toBe('TERLALU_BANYAK_TAHAN')
+  expect(await u.galat(mandi(naya, kinta, paketAnjing, slot9))).toBe('TERLALU_BANYAK_TAHAN')
+  expect((await nginep(naya, oyen, 1, 2)).id).toBe(p.id)
+  expect(await u.galat(nginep(dimas, bubu, 7, 8))).toBe('LOLOS')
+  await ubahStatus(p.id, 'dikonfirmasi'); expect(await u.galat(nginep(naya, oyen, 7, 8))).toBe('LOLOS') // yang lunas tidak dihitung
+  await lewatkanTahanan((await satu(`select id from pesanan where status = 'menunggu_bayar' and pelanggan_id = $1 limit 1`, [naya])).id)
+  expect(await u.galat(mandi(naya, kinta, paketAnjing, slot9))).toBe('LOLOS') // yang kedaluwarsa juga tidak
+})
+test('memesan ulang yang sama memakai pesan terbaru, pesan kosong tidak menghapus', async () => {
+  const pesan = (c: string | null) => u.sebagai(naya, (t) => t.query(`select * from buat_pesanan_penitipan($1, $2, ${HARI} + 18, ${HARI} + 20, $3)`, [oyen, kamar, c]))
+  const cuci = (c: string | null) => u.sebagai(naya, (t) => t.query('select * from buat_pesanan_grooming($1, $2, $3, $4)', [kinta, paketAnjing, slot9, c]))
+  await pesan(null); await pesan('Obat jam 8'); await pesan(''); await cuci('lama'); await cuci('Kupingnya luka')
+  expect((await pesananSaya(naya)).map((p) => p.catatan).sort()).toEqual(['Kupingnya luka', 'Obat jam 8'])
+})

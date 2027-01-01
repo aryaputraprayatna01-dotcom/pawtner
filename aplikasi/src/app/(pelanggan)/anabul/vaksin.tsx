@@ -1,6 +1,7 @@
 import * as ImagePicker from 'expo-image-picker'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
+import { CatatanVaksin } from '@/fitur/anabul/CatatanVaksin'
 import { useAnabul, useTambahVaksin, type Anabul } from '@/fitur/anabul/data'
 import { unggahFoto } from '@/fitur/anabul/foto'
 import { NAMA_VAKSIN, saranBerlaku, VAKSIN_BUAT, type JenisVaksin } from '@/fitur/anabul/vaksin'
@@ -58,6 +59,7 @@ function Form({ anabul: a, awal }: { anabul: Anabul; awal?: JenisVaksin }) {
       <Tombol label={bukti ? 'Foto buku vaksin siap. Ganti?' : 'Pasang foto buku vaksin'} jenis="garis" onPress={() => { void pilihBukti() }} style={{ marginBottom: 18 }} />
       <Galat teks={galat} />
       <Tombol label="Simpan vaksin" onPress={() => { void kirim() }} sibuk={sibuk} />
+      <CatatanVaksin hewanId={a.id} jenis={jenis} />
     </Halaman>
   )
 }

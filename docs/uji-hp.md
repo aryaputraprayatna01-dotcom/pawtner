@@ -20,4 +20,6 @@ Cara buka: di `aplikasi/` jalankan `npx expo start`, lalu pindai QR-nya dari apl
 | 12 | Tombol dan geser kembali | Kembali ke layar sebelumnya, tidak keluar aplikasi | belum | belum |
 | 13 | Jam HP diubah ke zona New York | Tanggal tetap ikut WIB | belum | belum |
 | 14 | Lupa kata sandi | Kode 6 angka masuk ke email, sandi baru jalan | belum | belum |
-| 15 | Hapus akun | Keluar, dan email yang sama bisa daftar lagi | belum | belum |
+| 15 | Pakai lebih dari sejam, tutup, mode pesawat, buka lagi | "Internetnya putus" dan tombol Coba lagi, bukan layar masuk | belum | belum |
+| 16 | Matikan Wi-Fi tepat setelah memencet Booking | Paling lama 20 detik muncul pesan, dan pesanannya bisa dibuka setelah internet kembali | belum | belum |
+| 17 | Hapus akun | Keluar, dan email yang sama bisa daftar lagi | belum | belum |

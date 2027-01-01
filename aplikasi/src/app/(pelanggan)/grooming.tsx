@@ -6,6 +6,7 @@ import { tulisBerat } from '@/fitur/anabul/vaksin'
 import { BarBooking } from '@/fitur/pesan/BarBooking'
 import { useBuatPesanan, usePaket, useSlot } from '@/fitur/pesan/data'
 import { BelumAdaAnabul, PilihAnabul } from '@/fitur/pesan/PilihAnabul'
+import { MasihDitahan } from '@/fitur/pesanan/MasihDitahan'
 import { rupiah } from '@/lib/format'
 import { pesanGalat } from '@/lib/galat'
 import { namaHari, tambahHari, tulisJam, tulisTanggal, useHari } from '@/lib/tanggal'
@@ -55,12 +56,13 @@ function Pesan({ anabul: a, onGanti }: { anabul: Anabul; onGanti(id: string): vo
       <Teks jenis="redup" style={{ marginTop: -10, marginBottom: 10 }}>{tulisBerat(a.berat_kg)}{a.bulu_tebal ? ', bulu dobel.' : '.'}</Teks>
       <PilihAnabul dipilih={a.id} onPilih={onGanti} />
       <Galat teks={buat.isError ? pesanGalat(buat.error) : undefined} />
+      <MasihDitahan anabul={a} jenis="grooming" />
       {!daftarPaket.data ? <Keadaan kueri={daftarPaket} /> : daftarPaket.data.length === 0 ? <Teks>Belum ada paket buat ukuran {a.nama}. Maaf, ya.</Teks> : (
         <View role="radiogroup" aria-label="Perawatan" style={{ gap: 8 }}>
           {daftarPaket.data.map((p) => <Opsi key={p.id} judul={p.nama} isi={p.isi} kanan={rupiah(p.harga)} dipilih={p.id === idPaket} onPress={() => { buat.reset(); setIdPaket(p.id) }} />)}
         </View>
       )}
-      {a.bulu_tebal && (
+      {a.bulu_tebal && a.jenis === 'anjing' && (
         <Kenapa tanya="Kok nggak ada cukur?" sumber="buku dermatologi Univ. Minnesota" url="https://open.lib.umn.edu/animaldermatology2/chapter/canine-post-clipping-alopecia/"
           jawab={`Bulu ${a.nama} tebal dan dua lapis. Anjing berbulu tebal kadang lama numbuhnya habis dicukur, ada yang sampai 1–2 tahun. Jadi kami angkat bulu rontoknya aja.`} />
       )}

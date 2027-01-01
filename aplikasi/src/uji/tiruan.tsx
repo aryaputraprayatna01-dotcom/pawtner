@@ -34,6 +34,7 @@ const berkas = {
   upload: jest.fn(async (path: string, _isi: ArrayBuffer, _pilihan: object) => ({ data: { path }, error: null })),
   createSignedUrl: jest.fn(async (path: string) => ({ data: { signedUrl: `https://uji/${path}` }, error: null })),
 }
+export const adaSesiTersimpan = jest.fn(() => false)
 type Sesi = { user: { id: string; email: string } }
 let sesi: Sesi | null = null
 const pendengar = new Set<(peristiwa: string, s: Sesi | null) => void>()
@@ -65,7 +66,7 @@ export const supabase = {
 
 export function bersihkan() {
   jawaban.clear(); panggilan.length = 0; pendengar.clear(); sesi = null
-  jest.clearAllMocks()
+  jest.clearAllMocks(); adaSesiTersimpan.mockReturnValue(false)
 }
 
 export const tampil = (ui: ReactElement) =>

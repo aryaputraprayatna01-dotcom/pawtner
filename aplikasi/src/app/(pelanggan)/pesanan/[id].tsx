@@ -22,7 +22,8 @@ export default function RincianPesanan() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const kueri = usePesananSaya()
   const p = kueri.data?.find((x) => x.id === id)
-  if (!kueri.data) return <Halaman judul="Pesanan" balik><Keadaan kueri={kueri} /></Halaman>
+  // Pesanan yang baru dibuat bisa belum ada di daftar lama. Tunggu muat ulangnya dulu.
+  if (!kueri.data || (!p && (kueri.isFetching || kueri.isError))) return <Halaman judul="Pesanan" balik><Keadaan kueri={kueri} /></Halaman>
   if (!p) return <Halaman judul="Pesanan" balik><Teks>Pesanannya nggak ketemu.</Teks></Halaman>
   return <Rincian pesanan={p} sisaPada={kueri.dataUpdatedAt} muatUlang={() => { void kueri.refetch() }} />
 }

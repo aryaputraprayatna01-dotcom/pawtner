@@ -51,3 +51,4 @@ export const useSimpanAnabul = () => useUbah('hewan', ({ id, pemilik, isi }: { i
 export const useArsipkanAnabul = () => useUbah('hewan', (id: string) => supabase.rpc('arsipkan_hewan', { p_hewan: id }))
 export const useTambahVaksin = () => useUbah('vaksin', (isi: { hewan_id: string; jenis: JenisVaksin; diberikan_pada: string; berlaku_sampai: string; bukti_path: string | null }) =>
   supabase.from('vaksin').insert(isi))
+export const useHapusVaksin = () => useUbah('vaksin', (id: string) => supabase.from('vaksin').delete().eq('id', id))

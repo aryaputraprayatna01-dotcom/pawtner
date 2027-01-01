@@ -9,6 +9,7 @@ const TEKS = new Map([
   ['VAKSIN_KURANG', 'Vaksinnya belum lengkap buat nginep. Lengkapi dulu, ya.'],
   ['TANGGAL_TIDAK_BISA', 'Tanggal ini nggak bisa dipilih. Coba tanggal lain, ya.'],
   ['TERLALU_LAMA', 'Sekali nginep paling lama 30 malam, ya.'],
+  ['TERLALU_BANYAK_TAHAN', 'Kamu masih punya 3 pesanan yang belum dibayar. Bayar atau batalin dulu, ya.'],
   ['TIDAK_BISA_BATAL', 'Pesanan ini nggak bisa dibatalin dari sini.'],
   ['MASIH_ADA_PESANAN', 'Masih ada pesanan yang jalan. Tunggu selesai dulu, ya.'],
   ['invalid_credentials', 'Email atau kata sandinya salah.'],
@@ -21,7 +22,7 @@ const TEKS = new Map([
   ['over_request_rate_limit', 'Kebanyakan nyoba. Tunggu sebentar, ya.'],
   ['over_email_send_rate_limit', 'Kebanyakan nyoba. Tunggu sebentar, ya.'],
 ])
-const PUTUS = /network request failed|failed to fetch|fetch failed|load failed|unable to resolve host|appears to be offline|AuthRetryableFetchError/i
+const PUTUS = /network request failed|failed to fetch|fetch failed|load failed|unable to resolve host|appears to be offline|AbortError|AuthRetryableFetchError/i
 
 export function pesanGalat(e: unknown): string {
   const { code = '', message = '', name = '' } = (e ?? {}) as { code?: string; message?: string; name?: string }

@@ -8,6 +8,7 @@ import { useBuatPesanan, useKamar, useKetersediaanKamar } from '@/fitur/pesan/da
 import { Kalender } from '@/fitur/pesan/Kalender'
 import { BelumAdaAnabul, PilihAnabul } from '@/fitur/pesan/PilihAnabul'
 import { adaPenuh, KOSONG } from '@/fitur/pesan/rentang'
+import { MasihDitahan } from '@/fitur/pesanan/MasihDitahan'
 import { rupiah } from '@/lib/format'
 import { pesanGalat } from '@/lib/galat'
 import { selisihHari, tambahHari, tulisRentang, useHari } from '@/lib/tanggal'
@@ -67,6 +68,7 @@ function Pesan({ anabul: a, onGanti }: { anabul: Anabul; onGanti(id: string): vo
       bawah={<BarBooking total={malam * (kamar?.harga_malam ?? 0)} ket={ket} mati={!malam || terlaluLama || kurang.data?.length !== 0} sibuk={buat.isPending} onBooking={booking} />}>
       <PilihAnabul dipilih={a.id} onPilih={onGanti} />
       <Galat teks={buat.isError ? pesanGalat(buat.error) : undefined} />
+      <MasihDitahan anabul={a} jenis="penitipan" />
       {!sisa.data ? <Keadaan kueri={daftarKamar.isError ? daftarKamar : sisa} /> : (
         <Kalender rentang={rentang} penuh={penuh} dari={hari} sampai={batas} onPilih={(r) => { buat.reset(); setPilihan(r) }} />
       )}

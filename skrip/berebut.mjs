@@ -37,11 +37,14 @@ async function rebut(nama, kode, isi, kiri, kanan) {
   for (let n = 0; n < PUTARAN; n++) {
     ambil(await isi(n))
     for (const { data, error } of await Promise.all([kiri(n), kanan(n)])) data ? hasil.menang++ : error.message === kode ? hasil.ditolak++ : hasil.lain.push(error.message)
+    await bersih() // kuota tahanan: 3 per akun
   }
   const beres = hasil.menang === PUTARAN && hasil.ditolak === PUTARAN
   console.log(`${beres ? 'LOLOS' : 'GAGAL'} ${nama}, ${PUTARAN} putaran: ${hasil.menang} menang, ${hasil.ditolak} ${kode}`, ...hasil.lain)
   return beres
 }
+
+const bersih = async () => { for (const { s } of [a, b]) for (const p of ambil(await s.from('pesanan_saya').select('id').eq('status_tampil', 'menunggu_bayar'))) ambil(await s.rpc('batalkan_belum_bayar', { p_pesanan: p.id })) }
 
 let beres = true
 try {
@@ -53,10 +56,8 @@ try {
   console.log(`${satu ? 'LOLOS' : 'GAGAL'} ketuk tiga kali bersamaan: ${new Set(dobel.map((d) => d.data?.id ?? d.error.message)).size} pesanan`)
   beres &&= satu
 } finally {
-  for (const { s } of [a, b]) {
-    for (const p of ambil(await s.from('pesanan_saya').select('id').eq('status_tampil', 'menunggu_bayar'))) await s.rpc('batalkan_belum_bayar', { p_pesanan: p.id })
-    ambil(await s.rpc('hapus_akun'))
-  }
+  await bersih()
+  for (const { s } of [a, b]) ambil(await s.rpc('hapus_akun'))
   console.log('Akun uji sudah dihapus.')
 }
 process.exit(beres ? 0 : 1)

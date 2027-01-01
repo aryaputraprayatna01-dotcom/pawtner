@@ -4,7 +4,7 @@ import Anabul from '@/app/(pelanggan)/(tab)/anabul'
 import FormAnabul from '@/app/(pelanggan)/anabul/form'
 import FormVaksin from '@/app/(pelanggan)/anabul/vaksin'
 import { bacaTanggal, ketikTanggal, tambahTahun } from '@/lib/tanggal'
-import { aturSesi, bersihkan, jawab, SESI_NAYA, supabase, tampil, tersimpan, tolak } from '@/uji/tiruan'
+import { aturSesi, bersihkan, jawab, SESI_NAYA, supabase, tampil, terpanggil, tersimpan, tolak } from '@/uji/tiruan'
 import { unggahFoto } from './foto'
 import { bacaBerat, buluTebal, ringkasVaksin, saranBerlaku, tulisUmur } from './vaksin'
 
@@ -115,4 +115,14 @@ test('form vaksin mengisi masa berlaku sendiri, dan tetap bisa diubah', async ()
   await user.press(tombol('Simpan vaksin'))
   await waitFor(() => expect(kembali).toHaveBeenCalled())
   expect(tersimpan('vaksin')).toEqual([{ hewan_id: 'h1', jenis: 'flu_kucing', diberikan_pada: '2026-08-14', berlaku_sampai: '2027-07-01', bukti_path: null }])
+})
+test('vaksin yang salah catat bisa dihapus, setelah konfirmasi', async () => {
+  mockParameter = { hewan: 'h1', jenis: 'rabies' }; jawab('hewan', [OYEN])
+  jawab('vaksin', [{ id: 'v1', jenis: 'rabies', berlaku_sampai: '2037-08-14', status: 'menunggu' }, { id: 'v2', jenis: 'panleu', berlaku_sampai: '2029-08-14', status: 'menunggu' }]); await tampil(<FormVaksin />)
+  await user.press(await screen.findByRole('button', { name: 'Hapus catatan sampai 14 Agustus 2037' }))
+  expect(screen.queryByRole('button', { name: /2029/ })).toBeNull() // cuma yang jenisnya sama
+  const hapus = () => (terpanggil('vaksin') as unknown[][][]).filter((c) => c.some(([m]) => m === 'delete'))
+  expect(hapus()).toEqual([])
+  await user.press(await screen.findByRole('button', { name: 'Ya, hapus catatan' }))
+  await waitFor(() => expect(hapus()).toEqual([[['delete'], ['eq', 'id', 'v1']]]))
 })

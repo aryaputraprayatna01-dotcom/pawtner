@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
+import { Putus } from '@/fitur/akun/Putus'
 import { PenyediaSesi, useSesi } from '@/fitur/akun/sesi'
 import { aturFokus, kueri } from '@/lib/kueri'
 import { warna } from '@/tema'
@@ -25,10 +26,11 @@ export default function Akar() {
 
 function Gerbang() {
   const [siap, gagal] = useFonts({ PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold, PlusJakartaSans_800ExtraBold })
-  const { sesi, memuat } = useSesi()
+  const { sesi, memuat, putus } = useSesi()
   const tampil = (siap || gagal !== null) && !memuat // huruf gagal dimuat: pakai huruf bawaan HP
   useEffect(() => { if (tampil) void SplashScreen.hideAsync() }, [tampil])
   if (!tampil) return null
+  if (putus) return <Putus />
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: warna.putih } }}>
       <Stack.Protected guard={sesi !== null} redirectTo="(masuk)"><Stack.Screen name="(pelanggan)" /></Stack.Protected>

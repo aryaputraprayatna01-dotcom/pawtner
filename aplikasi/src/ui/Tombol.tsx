@@ -3,15 +3,16 @@ import { warna } from '@/tema'
 import { Teks } from './Teks'
 
 type Props = {
-  label: string; onPress(): void; jenis?: 'merah' | 'tinta' | 'garis' | 'teks'
+  /** sebutan: nama buat pembaca layar, kalau labelnya sendiri kurang jelas. */
+  label: string; sebutan?: string; onPress(): void; jenis?: 'merah' | 'tinta' | 'garis' | 'teks'
   sibuk?: boolean; mati?: boolean; style?: StyleProp<ViewStyle>
 }
 
-export function Tombol({ label, onPress, jenis = 'merah', sibuk = false, mati = false, style }: Props) {
+export function Tombol({ label, sebutan, onPress, jenis = 'merah', sibuk = false, mati = false, style }: Props) {
   const diam = mati || sibuk
   const warnaTeks = mati ? '#556172' : jenis === 'garis' ? warna.tinta : jenis === 'teks' ? warna.merah : warna.putih
   return (
-    <Pressable role="button" aria-label={label} aria-busy={sibuk} aria-disabled={diam} disabled={diam} onPress={onPress}
+    <Pressable role="button" aria-label={sebutan ?? label} aria-busy={sibuk} aria-disabled={diam} disabled={diam} onPress={onPress}
       style={({ pressed }) => [gaya.tombol, gaya[jenis], mati && gaya.mati, pressed && gaya.tekan, style]}>
       {sibuk && <ActivityIndicator color={warnaTeks} />}
       <Teks jenis="tebal" style={{ color: warnaTeks }}>{label}</Teks>

@@ -1,4 +1,5 @@
 import { act, renderHook } from '@testing-library/react-native'
+import { ambilBerbatas } from './ambil'
 import { rupiah } from './format'
 import { pesanGalat } from './galat'
 import { hariIni, malamKe, selisihHari, tambahHari, tulisJam, tulisTanggal, useHari } from './tanggal'
@@ -31,6 +32,18 @@ test('internet putus', () => {
   expect(pesanGalat(new TypeError('Network request failed'))).toBe(putus)
   expect(pesanGalat({ message: 'TypeError: Failed to fetch' })).toBe(putus)
   expect(pesanGalat({ name: 'AuthRetryableFetchError', message: '{}' })).toBe(putus)
+})
+test('permintaan yang menggantung diputus, dan disebut internet putus', async () => {
+  jest.useFakeTimers()
+  const gantung = (_u: unknown, i?: RequestInit) => new Promise<Response>((_, no) => i?.signal?.addEventListener('abort', () => no(new Error('AbortError: signal is aborted without reason'))))
+  const ambil = jest.spyOn(globalThis, 'fetch').mockImplementation(gantung as typeof fetch)
+  const hasil = ambilBerbatas('https://x.supabase.co/rest/v1/rpc/buat').then(() => 'ok', pesanGalat)
+  const unggah = jest.fn(); ambilBerbatas('https://x.supabase.co/storage/v1/object/hewan/a.jpg').catch(unggah)
+  await jest.advanceTimersByTimeAsync(20_000)
+  expect(await hasil).toBe('Internetnya putus. Cek koneksi, terus coba lagi.')
+  expect(unggah).not.toHaveBeenCalled(); await jest.advanceTimersByTimeAsync(40_000); expect(unggah).toHaveBeenCalled()
+  ambil.mockResolvedValue({ ok: true } as Response); await ambilBerbatas('https://x'); expect(jest.getTimerCount()).toBe(0)
+  ambil.mockRestore(); jest.useRealTimers()
 })
 test('galat asing tidak bocor', () => {
   const umum = 'Ada yang nggak beres. Coba lagi sebentar, ya.'

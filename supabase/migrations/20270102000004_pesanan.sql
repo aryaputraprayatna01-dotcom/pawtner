@@ -100,13 +100,24 @@ returns table (slot_id uuid, mulai timestamptz, sisa int) language sql stable se
 revoke execute on function public.ketersediaan_slot(uuid, date, date) from public, anon;
 grant execute on function public.ketersediaan_slot(uuid, date, date) to authenticated;
 
+-- Paling banyak 3 tahanan belum dibayar per akun, supaya satu orang tidak bisa mengunci semua kamar gratis.
+-- Baris profil sudah dikunci pemanggilnya, jadi panggilan serentak dari akun yang sama antre.
+create function public.pastikan_kuota_tahan() returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.pesanan p where p.pelanggan_id = auth.uid() and p.status = 'menunggu_bayar' and p.ditahan_sampai > now()) >= 3 then
+    raise exception 'TERLALU_BANYAK_TAHAN';
+  end if;
+end $$;
+revoke execute on function public.pastikan_kuota_tahan() from public, anon, authenticated;
+
 create function public.buat_pesanan_penitipan(p_hewan uuid, p_tipe uuid, p_masuk date, p_pulang date, p_catatan text)
 returns public.pesanan language plpgsql security definer set search_path = '' as $$
 declare
   v_hari date := (now() at time zone 'Asia/Jakarta')::date;
   v_hewan public.hewan; v_kamar public.tipe_kamar; v_pesanan public.pesanan; v_lama public.pesanan_penitipan;
 begin
-  -- Baris anabul lalu kamar dikunci, jadi pemesan yang berebut antre di sini. Urutannya sama di semua fungsi.
+  -- Dikunci berurutan: profil, anabul, lalu kamar. Pemesan yang berebut antre di sini. Urutannya sama di semua fungsi.
+  perform 1 from public.profil where id = auth.uid() for update;
   select * into v_hewan from public.hewan where id = p_hewan and pemilik_id = auth.uid() and diarsipkan_pada is null for update;
   if not found then raise exception 'HEWAN_TIDAK_ADA'; end if;
 
@@ -125,11 +136,13 @@ begin
     select * into v_pesanan from public.pesanan where id = v_lama.pesanan_id;
     -- Ketuk dua kali, atau sinyal putus lalu dicoba lagi: kembalikan pesanan yang sama.
     if v_pesanan.status = 'menunggu_bayar' and v_lama.tipe_kamar_id = p_tipe and v_lama.masuk = p_masuk and v_lama.pulang = p_pulang then
+      update public.pesanan_penitipan set catatan = coalesce(nullif(trim(p_catatan), ''), catatan) where pesanan_id = v_pesanan.id;
       return v_pesanan;
     end if;
     raise exception 'HEWAN_SUDAH_ADA_JADWAL';
   end if;
 
+  perform public.pastikan_kuota_tahan();
   if public.vaksin_kurang(p_hewan, p_pulang) <> '{}' then raise exception 'VAKSIN_KURANG'; end if;
   if exists (select 1 from public.ketersediaan_kamar(p_tipe, p_masuk, p_pulang) where sisa < 1) then raise exception 'KAMAR_PENUH'; end if;
 
@@ -149,6 +162,7 @@ declare
   v_hewan public.hewan; v_paket public.paket_grooming; v_slot public.slot_grooming; v_pesanan public.pesanan; v_lama public.pesanan_grooming;
   v_terpakai int;
 begin
+  perform 1 from public.profil where id = auth.uid() for update;
   select * into v_hewan from public.hewan where id = p_hewan and pemilik_id = auth.uid() and diarsipkan_pada is null for update;
   if not found then raise exception 'HEWAN_TIDAK_ADA'; end if;
 
@@ -162,10 +176,14 @@ begin
     where d.hewan_id = p_hewan and d.slot_id = p_slot and public.pesanan_aktif(p) limit 1;
   if found then
     select * into v_pesanan from public.pesanan where id = v_lama.pesanan_id;
-    if v_pesanan.status = 'menunggu_bayar' and v_lama.paket_id = p_paket then return v_pesanan; end if;
+    if v_pesanan.status = 'menunggu_bayar' and v_lama.paket_id = p_paket then
+      update public.pesanan_grooming set catatan = coalesce(nullif(trim(p_catatan), ''), catatan) where pesanan_id = v_pesanan.id;
+      return v_pesanan;
+    end if;
     raise exception 'HEWAN_SUDAH_ADA_JADWAL';
   end if;
 
+  perform public.pastikan_kuota_tahan();
   select count(*) into v_terpakai from public.pesanan_grooming d join public.pesanan p on p.id = d.pesanan_id
     where d.slot_id = p_slot and public.pesanan_aktif(p);
   if v_terpakai >= v_slot.kapasitas then raise exception 'SLOT_PENUH'; end if;
@@ -205,6 +223,7 @@ grant execute on function public.arsipkan_hewan(uuid) to authenticated;
 -- Profil, anabul, dan vaksin ikut terhapus. Pesanan lama tetap ada tanpa pemilik.
 create function public.hapus_akun() returns void language plpgsql security definer set search_path = '' as $$
 begin
+  perform 1 from public.profil where id = auth.uid() for update;
   perform 1 from public.hewan where pemilik_id = auth.uid() order by id for update;
   if exists (select 1 from public.pesanan p where p.pelanggan_id = auth.uid() and p.status <> 'selesai' and public.pesanan_aktif(p)) then
     raise exception 'MASIH_ADA_PESANAN';

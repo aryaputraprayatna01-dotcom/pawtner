@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, render, screen, userEvent, waitFor } from '@testing-library/react-native'
 import { router } from 'expo-router'
 import { AppState } from 'react-native'
@@ -79,6 +80,11 @@ test('batal yang gagal memberi tahu', async () => {
 })
 test('pesanan yang tidak ada', async () => { jawab('pesanan_saya', []); await tampil(<RincianPesanan />); expect(await screen.findByText('Pesanannya nggak ketemu.')).toBeOnTheScreen() })
 
+test('pesanan baru yang daftarnya gagal dimuat ulang tidak disebut hilang', async () => {
+  tolak('pesanan_saya', { message: 'Failed to fetch' }); const kueri = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } })
+  kueri.setQueryData(['pesanan'], []); await render(<QueryClientProvider client={kueri}><RincianPesanan /></QueryClientProvider>)
+  expect(await screen.findByRole('button', { name: 'Coba lagi' })).toBeOnTheScreen(); expect(screen.queryByText('Pesanannya nggak ketemu.')).toBeNull()
+})
 test('daftar memisahkan yang jalan dan riwayat', async () => {
   const buka = jest.spyOn(router, 'push').mockImplementation(() => {}); jawab('pesanan_saya', [tungguBayar, selesai]); await tampil(<DaftarPesanan />)
   expect(await screen.findByText('Riwayat')).toBeOnTheScreen(); expect(screen.getByText('Tunggu dibayar')).toBeOnTheScreen()

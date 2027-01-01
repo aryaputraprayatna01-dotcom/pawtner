@@ -1,9 +1,11 @@
-import { screen, userEvent, waitFor } from '@testing-library/react-native'
+import { act, screen, userEvent, waitFor } from '@testing-library/react-native'
+import { reloadAppAsync } from 'expo'
 import { renderRouter } from 'expo-router/testing-library'
-import { aturSesi, bersihkan, jawab, SESI_NAYA, supabase, terpanggil } from '@/uji/tiruan'
+import { adaSesiTersimpan, aturSesi, bersihkan, jawab, SESI_NAYA, supabase, terpanggil } from '@/uji/tiruan'
 import { daftar, gantiSandi, hapusAkun, masuk, periksaDaftar, periksaTelepon } from './aksi'
 
 jest.mock('@/lib/supabase', () => jest.requireActual('@/uji/tiruan'))
+jest.mock('expo', () => ({ ...jest.requireActual('expo'), reloadAppAsync: jest.fn() }))
 beforeEach(bersihkan)
 const tombol = (name: string) => screen.getByRole('button', { name })
 
@@ -79,4 +81,26 @@ test('hapus akun minta konfirmasi dulu', async () => {
   expect(terpanggil('hapus_akun')).toEqual([])
   await user.press(await screen.findByRole('button', { name: 'Ya, hapus semuanya' }))
   await waitFor(() => expect(terpanggil('hapus_akun')).toHaveLength(1))
+})
+
+describe('dibuka tanpa internet, tokennya sudah basi', () => {
+  const buka = () => renderRouter('./src/app', { initialUrl: '/akun' })
+  beforeEach(() => { adaSesiTersimpan.mockReturnValue(true); jawab('profil', { nama: 'Naya', telepon: null }) })
+  test('bukan layar masuk, dan bisa dicoba lagi', async () => {
+    await buka(); expect(await screen.findByText('Internetnya putus')).toBeOnTheScreen(); expect(screen.queryByText('Masuk dulu, yuk')).toBeNull()
+    await userEvent.setup({ advanceTimers: jest.advanceTimersByTime }).press(tombol('Coba lagi'))
+    expect(reloadAppAsync).toHaveBeenCalledTimes(1)
+  })
+  test('tersambung lagi dengan sendirinya: langsung terbuka', async () => {
+    await buka(); await screen.findByText('Internetnya putus'); await act(async () => aturSesi(SESI_NAYA)); expect(await screen.findByText('Naya')).toBeOnTheScreen()
+  })
+  test('server lama menjawab: layar pembuka tidak ditahan lebih dari 5 detik', async () => {
+    supabase.auth.onAuthStateChange.mockImplementationOnce(() => ({ data: { subscription: { unsubscribe: () => false } } }))
+    await buka(); expect(screen.queryByText('Internetnya putus')).toBeNull()
+    await act(async () => { jest.advanceTimersByTime(5000) }); expect(screen.getByText('Internetnya putus')).toBeOnTheScreen()
+  })
+  test('sesi yang ditolak server tetap diarahkan ke layar masuk', async () => {
+    await buka(); await screen.findByText('Internetnya putus'); adaSesiTersimpan.mockReturnValue(false)
+    await act(async () => aturSesi(null)); expect(await screen.findByText('Masuk dulu, yuk')).toBeOnTheScreen()
+  })
 })

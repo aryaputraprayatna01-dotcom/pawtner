@@ -58,3 +58,12 @@ test('penjelasan cukur hanya untuk bulu tebal', async () => {
   await tampil(<Grooming />); expect(await screen.findByText('Kok nggak ada cukur?')).toBeOnTheScreen()
   await gantiKe('Oyen'); await screen.findByText('Oyen mau diapain?'); expect(screen.queryByText('Kok nggak ada cukur?')).toBeNull()
 })
+test('pesanan grooming yang belum dibayar diingatkan', async () => {
+  jawab('pesanan_saya', [{ id: 'p8', jenis: 'grooming', hewan_id: 'h2', status_tampil: 'menunggu_bayar' }]); await tampil(<Grooming />)
+  expect(await screen.findByText('Kinta masih punya pesanan yang belum dibayar.')).toBeOnTheScreen()
+  await gantiKe('Oyen'); await screen.findByText('Oyen mau diapain?'); expect(screen.queryByText(/belum dibayar/)).toBeNull()
+})
+test('kucing berbulu tebal tidak diberi fakta tentang anjing', async () => {
+  jawab('hewan', [{ id: 'h3', nama: 'Salju', jenis: 'kucing', ras: 'Persia', berat_kg: 4, bulu_tebal: true, foto_path: null }]); await tampil(<Grooming />)
+  await opsi('Mandi'); expect(screen.queryByText('Kok nggak ada cukur?')).toBeNull()
+})
